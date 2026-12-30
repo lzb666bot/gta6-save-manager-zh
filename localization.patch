@@ -1,0 +1,1687 @@
+diff --git a/native_asi/ui_overlay.h b/native_asi/ui_overlay.h
+--- a/native_asi/ui_overlay.h
++++ b/native_asi/ui_overlay.h
+@@ -58,19 +58,19 @@
+ inline OriginBadge GetOriginBadge(savemgr::SaveOrigin o) {
+     switch (o) {
+         case savemgr::SaveOrigin::ModAutosave:
+-            return {"MOD AUTO", "MOD AUTOSAVE", "Mod Autosave (Silent Background)",
++            return {"模组自动", "模组自动存档", "模组自动存档（静默后台）",
+                     Gdiplus::Color(46, 34, 197, 94), Gdiplus::Color(215, 16, 46, 28),
+                     Gdiplus::Color(165, 34, 197, 94), C_GREEN(), T_GREEN};
+         case savemgr::SaveOrigin::GtaAutosave:
+-            return {"GTA AUTO", "GTA AUTOSAVE", "GTA 6 Built-in Autosave",
++            return {"游戏自动", "游戏自动存档", "GTA 6 内置自动存档",
+                     Gdiplus::Color(48, 245, 158, 11), Gdiplus::Color(215, 48, 34, 10),
+                     Gdiplus::Color(165, 245, 158, 11), C_AMBER(), T_AMBER};
+         case savemgr::SaveOrigin::PreSwap:
+-            return {"PRE-SWAP", "PRE-SWAP BACKUP", "Automatic Pre-Swap Backup",
++            return {"换档备份", "换档前备份", "自动换档前备份",
+                     Gdiplus::Color(48, 168, 85, 247), Gdiplus::Color(215, 38, 22, 54),
+                     Gdiplus::Color(165, 168, 85, 247), Gdiplus::Color(255, 192, 132, 252), T_VIOLET};
+         default:
+-            return {"MANUAL", "MANUAL SAVE", "Manual Save / Snapshot",
++            return {"手动", "手动存档", "手动存档 / 快照",
+                     Gdiplus::Color(42, 56, 189, 248), Gdiplus::Color(215, 14, 36, 52),
+                     Gdiplus::Color(155, 56, 189, 248), C_ACCENT(), T_ACCENT};
+     }
+@@ -87,16 +87,16 @@
+ 
+ // Format "2026-12-20 14:11:41" -> friendly "Dec 20, 14:11"
+ inline std::string FriendlyDate(const std::string& iso) {
+-    if (iso.size() < 16) return iso.empty() ? "Recent" : iso;
++    if (iso.size() < 16) return iso.empty() ? "最近" : iso;
+     static const char* kMonths[] = {
+-        "Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"
++        "1月","2月","3月","4月","5月","6月","7月","8月","9月","10月","11月","12月"
+     };
+     int mo = std::atoi(iso.substr(5, 2).c_str());
+     int dy = std::atoi(iso.substr(8, 2).c_str());
+     std::string hm = iso.substr(11, 5);
+     if (mo >= 1 && mo <= 12 && dy >= 1 && dy <= 31) {
+         char buf[32];
+-        std::snprintf(buf, sizeof(buf), "%s %d, %s", kMonths[mo - 1], dy, hm.c_str());
++        std::snprintf(buf, sizeof(buf), "%s%d日 %s", kMonths[mo - 1], dy, hm.c_str());
+         return buf;
+     }
+     return iso.substr(0, 16);
+@@ -107,8 +107,8 @@
+     int64_t h = secs / 3600;
+     int64_t m = (secs % 3600) / 60;
+     char buf[32];
+-    if (h > 0) std::snprintf(buf, sizeof(buf), "%lldh %02lldm", (long long)h, (long long)m);
+-    else std::snprintf(buf, sizeof(buf), "%lldm", (long long)std::max<int64_t>(1, m));
++    if (h > 0) std::snprintf(buf, sizeof(buf), "%lld小时%02lld分", (long long)h, (long long)m);
++    else std::snprintf(buf, sizeof(buf), "%lld分钟", (long long)std::max<int64_t>(1, m));
+     return buf;
+ }
+ 
+@@ -174,7 +174,7 @@
+             if (ak && !prev_auto) {
+                 auto s = mgr_.GetSettings();
+                 mgr_.SetAutosaveEnabled(!s.autosave_enabled);
+-                ShowToast(s.autosave_enabled ? "Silent Autosave paused" : "Silent Autosave enabled",
++                ShowToast(s.autosave_enabled ? "静默自动存档已暂停" : "静默自动存档已开启",
+                           savemgr::ToastLevel::Info);
+                 if (visible_) InvalidateRect(hwnd_, nullptr, FALSE);
+             }
+@@ -289,14 +289,14 @@
+ 
+     void EnsureFonts() {
+         if (f_body_) return;
+-        f_hero_  = CreateFontW(-23, 0, 0, 0, FW_BOLD,     0, 0, 0, DEFAULT_CHARSET, 0, 0, CLEARTYPE_QUALITY, 0, L"Segoe UI");
+-        f_title_ = CreateFontW(-17, 0, 0, 0, FW_SEMIBOLD, 0, 0, 0, DEFAULT_CHARSET, 0, 0, CLEARTYPE_QUALITY, 0, L"Segoe UI");
+-        f_stat_  = CreateFontW(-18, 0, 0, 0, FW_SEMIBOLD, 0, 0, 0, DEFAULT_CHARSET, 0, 0, CLEARTYPE_QUALITY, 0, L"Segoe UI");
+-        f_head_  = CreateFontW(-14, 0, 0, 0, FW_SEMIBOLD, 0, 0, 0, DEFAULT_CHARSET, 0, 0, CLEARTYPE_QUALITY, 0, L"Segoe UI");
+-        f_bold_  = CreateFontW(-13, 0, 0, 0, FW_SEMIBOLD, 0, 0, 0, DEFAULT_CHARSET, 0, 0, CLEARTYPE_QUALITY, 0, L"Segoe UI");
+-        f_body_  = CreateFontW(-13, 0, 0, 0, FW_NORMAL,   0, 0, 0, DEFAULT_CHARSET, 0, 0, CLEARTYPE_QUALITY, 0, L"Segoe UI");
+-        f_small_ = CreateFontW(-11, 0, 0, 0, FW_NORMAL,   0, 0, 0, DEFAULT_CHARSET, 0, 0, CLEARTYPE_QUALITY, 0, L"Segoe UI");
+-        f_badge_ = CreateFontW(-10, 0, 0, 0, FW_BOLD,     0, 0, 0, DEFAULT_CHARSET, 0, 0, CLEARTYPE_QUALITY, 0, L"Segoe UI");
++        f_hero_  = CreateFontW(-23, 0, 0, 0, FW_BOLD,     0, 0, 0, DEFAULT_CHARSET, 0, 0, CLEARTYPE_QUALITY, 0, L"Microsoft YaHei UI");
++        f_title_ = CreateFontW(-17, 0, 0, 0, FW_SEMIBOLD, 0, 0, 0, DEFAULT_CHARSET, 0, 0, CLEARTYPE_QUALITY, 0, L"Microsoft YaHei UI");
++        f_stat_  = CreateFontW(-18, 0, 0, 0, FW_SEMIBOLD, 0, 0, 0, DEFAULT_CHARSET, 0, 0, CLEARTYPE_QUALITY, 0, L"Microsoft YaHei UI");
++        f_head_  = CreateFontW(-14, 0, 0, 0, FW_SEMIBOLD, 0, 0, 0, DEFAULT_CHARSET, 0, 0, CLEARTYPE_QUALITY, 0, L"Microsoft YaHei UI");
++        f_bold_  = CreateFontW(-13, 0, 0, 0, FW_SEMIBOLD, 0, 0, 0, DEFAULT_CHARSET, 0, 0, CLEARTYPE_QUALITY, 0, L"Microsoft YaHei UI");
++        f_body_  = CreateFontW(-13, 0, 0, 0, FW_NORMAL,   0, 0, 0, DEFAULT_CHARSET, 0, 0, CLEARTYPE_QUALITY, 0, L"Microsoft YaHei UI");
++        f_small_ = CreateFontW(-11, 0, 0, 0, FW_NORMAL,   0, 0, 0, DEFAULT_CHARSET, 0, 0, CLEARTYPE_QUALITY, 0, L"Microsoft YaHei UI");
++        f_badge_ = CreateFontW(-10, 0, 0, 0, FW_BOLD,     0, 0, 0, DEFAULT_CHARSET, 0, 0, CLEARTYPE_QUALITY, 0, L"Microsoft YaHei UI");
+     }
+ 
+     void RegisterClasses() {
+@@ -322,7 +322,7 @@
+         hwnd_ = CreateWindowExW(
+             WS_EX_TOPMOST | WS_EX_APPWINDOW,
+             L"GTA6SaveMgrNativeOverlayV4",
+-            L"GTA 6 Save Manager v4.3.0",
++            L"GTA 6 存档管理器 v4.3.0",
+             WS_POPUP,
+             80, 60, 1340, 840,
+             nullptr, nullptr, hInst_, this);
+@@ -479,16 +479,16 @@
+                 g.DrawImage(app_icon_bmp_.get(), Gdiplus::Rect(lx, 15, 30, 30));
+                 lx += 40;
+             }
+-            DrawTextUtf8(hdc, "Save Manager", {lx, 12, lx + 140, 36}, T_PRIMARY, f_title_);
++            DrawTextUtf8(hdc, "存档管理器", {lx, 12, lx + 140, 36}, T_PRIMARY, f_title_);
+             DrawTextUtf8(hdc, "v4.3.0  •  " + mgr_.RunnerName(), {lx, 35, lx + 210, 52}, T_MUTED, f_small_);
+ 
+             // 4 Clean Center Navigation Tabs with crisp underline indicator
+             struct NavItem { Tab t; const char* id; const char* lbl; const char* tip; };
+             NavItem navs[] = {
+-                {Tab::Saves,    "tab_saves", "Saves",    "Browse your saves, view mission details, and load or compare."},
+-                {Tab::Autosave, "tab_auto",  "Autosave", "Configure silent background autosaving without pausing GTA 6."},
+-                {Tab::History,  "tab_hist",  "History",  "View your story progression timeline and recover deleted saves."},
+-                {Tab::Settings, "tab_cfg",   "Settings", "Manage folders, hotkeys, integrity checks, and mission artwork."},
++                {Tab::Saves,    "tab_saves", "存档",    "浏览存档、查看任务详情，并加载或对比。"},
++                {Tab::Autosave, "tab_auto",  "自动存档", "配置静默后台自动存档，不暂停 GTA 6。"},
++                {Tab::History,  "tab_hist",  "历史",  "查看剧情进度时间线并恢复已删除的存档。"},
++                {Tab::Settings, "tab_cfg",   "设置", "管理目录、热键、完整性校验与任务插画。"},
+             };
+             int tx = 290;
+             for (const auto& n : navs) {
+@@ -511,22 +511,22 @@
+             int rx = W - 18;
+             // Close X
+             RECT closeRc{rx - 34, 14, rx, 46};
+-            DrawPillBtn(g, hdc, closeRc, "hide", "×", "Close overlay (" + mgr_.GetToggleHotkey() + " / Esc)",
++            DrawPillBtn(g, hdc, closeRc, "hide", "×", "关闭界面（" + mgr_.GetToggleHotkey() + " / Esc）",
+                         C_HEADER(), C_CARD_HOV(), T_MUTED, Gdiplus::Color(0, 0, 0, 0), 8.0f, f_title_);
+             rx -= 44;
+ 
+             // + Save Now
+             RECT snapRc{rx - 108, 14, rx, 46};
+-            DrawPillBtn(g, hdc, snapRc, "snapshot", "+ Save Now",
+-                        "Snapshot your current GTA 6 save immediately.",
++            DrawPillBtn(g, hdc, snapRc, "snapshot", "+ 立即保存",
++                        "立即为当前 GTA 6 存档创建快照。",
+                         C_CARD_SUB(), C_CARD_HOV(), T_PRIMARY, C_HAIRLINE(), 8.0f, f_bold_);
+             rx -= 118;
+ 
+             // Undo (only visible when an undo backup exists)
+             if (mgr_.HasUndoAvailable()) {
+                 RECT undoRc{rx - 94, 14, rx, 46};
+-                DrawPillBtn(g, hdc, undoRc, "undo_load", "Undo Load",
+-                            "Restore your previous live save from before your last Load.",
++                DrawPillBtn(g, hdc, undoRc, "undo_load", "撤销读取",
++                            "恢复到上次读取前的实时存档。",
+                             Gdiplus::Color(48, 245, 158, 11), Gdiplus::Color(76, 245, 158, 11),
+                             T_AMBER, Gdiplus::Color(90, 245, 158, 11), 8.0f, f_bold_);
+                 rx -= 104;
+@@ -541,12 +541,12 @@
+                                          st.autosave_enabled ? Gdiplus::Color(28, 34, 197, 94) : C_CARD_SUB());
+             Gdiplus::SolidBrush dotBr(st.autosave_enabled ? C_GREEN() : Gdiplus::Color(255, 100, 110, 128));
+             g.FillEllipse(&dotBr, (float)autoPill.left + 11.0f, (float)autoPill.top + 9.0f, 8.0f, 8.0f);
+-            DrawTextUtf8(hdc, st.autosave_enabled ? "Auto ON" : "Auto OFF",
++            DrawTextUtf8(hdc, st.autosave_enabled ? "自动 开" : "自动 关",
+                          {autoPill.left + 24, autoPill.top, autoPill.right - 8, autoPill.bottom},
+                          st.autosave_enabled ? T_GREEN : T_MUTED, f_small_, DT_LEFT | DT_VCENTER | DT_SINGLELINE);
+             buttons_.push_back({autoPill, "toggle_auto",
+-                                auto_unbound ? "Quick-toggle silent background autosaving."
+-                                             : ("Quick-toggle silent background autosaving (" + auto_hk + ").")});
++                                auto_unbound ? "快速开关静默后台自动存档。"
++                                             : ("快速开关静默后台自动存档（" + auto_hk + "）。")});
+ 
+             // ---- Main Workspace ----
+             RECT content{20, 76, W - 20, H - 38};
+@@ -561,9 +561,9 @@
+             g.DrawLine(&sepPen, 0, H - 30, W, H - 30);
+             std::string foot = !active_tooltip_.empty() ? active_tooltip_
+                                : (!status_banner_.empty() ? status_banner_
+-                                  : (mgr_.GetToggleHotkey() + " or LB + Down to toggle  •  " +
+-                                     (auto_unbound ? "Autosave hotkey unbound"
+-                                                   : (auto_hk + " toggles Silent Autosave"))));
++                                  : (mgr_.GetToggleHotkey() + " 或 LB + 下方向键切换  •  " +
++                                     (auto_unbound ? "自动存档热键未绑定"
++                                                   : (auto_hk + " 切换静默自动存档"))));
+             DrawTextUtf8(hdc, foot, {20, H - 28, W - 20, H - 2},
+                          !active_tooltip_.empty() ? T_ACCENT : T_MUTED, f_small_);
+ 
+@@ -603,15 +603,15 @@
+             COLORREF act_fg;
+         };
+         Flt flts[] = {
+-            {"All",       "All",      "Show all archived saves.", 42, false,
++            {"All",       "全部",     "显示全部已归档存档。", 42, false,
+              C_ACCENT(), C_ACCENT_BG(), Gdiplus::Color(130, 56, 189, 248), T_ACCENT},
+-            {"Favorites", "★ Fav",    "Show only protected ★ Favorite saves.", 62, false,
++            {"Favorites", "★ 收藏",   "仅显示受保护的 ★ 收藏存档。", 62, false,
+              C_AMBER(), Gdiplus::Color(44, 245, 158, 11), Gdiplus::Color(150, 245, 158, 11), T_AMBER},
+-            {"Manual",    "Manual",   "Show only Manual saves & Pre-Swap backups.", 76, true,
++            {"Manual",    "手动",     "仅显示手动存档与换档前备份。", 76, true,
+              C_ACCENT(), Gdiplus::Color(42, 56, 189, 248), Gdiplus::Color(150, 56, 189, 248), T_ACCENT},
+-            {"GtaAuto",   "GTA Auto", "Show only GTA 6's built-in autosaves.", 88, true,
++            {"GtaAuto",   "游戏自动", "仅显示 GTA 6 内置自动存档。", 88, true,
+              C_AMBER(), Gdiplus::Color(46, 245, 158, 11), Gdiplus::Color(155, 245, 158, 11), T_AMBER},
+-            {"ModAuto",   "Mod Auto", "Show only silent autosaves created by Save Manager.", 90, true,
++            {"ModAuto",   "模组自动", "仅显示存档管理器创建的静默自动存档。", 90, true,
+              C_GREEN(), Gdiplus::Color(44, 34, 197, 94), Gdiplus::Color(155, 34, 197, 94), T_GREEN},
+         };
+         int fx = left.left;
+@@ -636,8 +636,8 @@
+             buttons_.push_back({frc, bid, f.tip});
+             fx += f.w + 5;
+         }
+-        DrawPillBtn(g, hdc, {left.right - 32, left.top, left.right, left.top + 30},
+-                    "sync_now", "↻", "Check live GTA 6 saves for new entries.",
++        DrawPillBtn(g, hdc, {left.right - 44, left.top, left.right, left.top + 30},
++                    "sync_now", "刷新", "检查 GTA 6 实时存档中的新条目。",
+                     C_CARD(), C_CARD_HOV(), T_SECONDARY, C_HAIRLINE(), 15.0f, f_head_);
+ 
+         // Visual Save Cards List
+@@ -650,8 +650,8 @@
+ 
+         if (items.empty()) {
+             mission_art::FillRoundedRect(g, {left.left, y, left.right, y + 96}, 10.0f, C_CARD(), C_HAIRLINE());
+-            DrawTextUtf8(hdc, "No saves here yet", {left.left + 18, y + 20, left.right - 18, y + 44}, T_PRIMARY, f_head_);
+-            DrawTextUtf8(hdc, "Click '+ Save Now' or save in-game and it will appear automatically.",
++            DrawTextUtf8(hdc, "这里还没有存档", {left.left + 18, y + 20, left.right - 18, y + 44}, T_PRIMARY, f_head_);
++            DrawTextUtf8(hdc, "点击“+ 立即保存”或在游戏内存档，存档会自动出现在这里。",
+                          {left.left + 18, y + 46, left.right - 18, y + 72}, T_MUTED, f_small_);
+         } else {
+             int listRight = ((int)items.size() > visibleRows) ? (left.right - 10) : left.right;
+@@ -711,7 +711,7 @@
+                 DrawTextUtf8(hdc, FriendlyDate(r.archived_at) + "   •   " + reg,
+                              {tx, card.top + 52, card.right - 12, card.top + 70}, T_MUTED, f_small_);
+ 
+-                buttons_.push_back({card, "sel_" + r.id, "Select \"" + r.display_name + "\" to inspect or load."});
++                buttons_.push_back({card, "sel_" + r.id, "选择“" + r.display_name + "”以查看或加载。"});
+                 y += rowH + gap;
+             }
+ 
+@@ -732,9 +732,9 @@
+ 
+         savemgr::SaveRecord rec;
+         if (!mgr_.GetRecordById(selected_id_, rec)) {
+-            DrawTextUtf8(hdc, "Select a save on the left", {right.left + 24, right.top + 36, right.right - 24, right.top + 64},
++            DrawTextUtf8(hdc, "在左侧选择一个存档", {right.left + 24, right.top + 36, right.right - 24, right.top + 64},
+                          T_PRIMARY, f_title_);
+-            DrawTextUtf8(hdc, "Your mission art, in-game capture, stats, and Leonida atmosphere appear here.",
++            DrawTextUtf8(hdc, "任务插画、游戏内截图、数据统计与雷奥奈达氛围会显示在这里。",
+                          {right.left + 24, right.top + 68, right.right - 24, right.top + 94}, T_MUTED, f_body_);
+             return;
+         }
+@@ -756,7 +756,7 @@
+         RECT verRc{rx + rw - 86, hy + 2, rx + rw, hy + 24};
+         mission_art::FillRoundedRect(g, verRc, 11.0f, Gdiplus::Color(180, 17, 22, 30),
+                                      verified ? Gdiplus::Color(135, 34, 197, 94) : Gdiplus::Color(150, 239, 68, 68));
+-        DrawTextUtf8(hdc, verified ? "✓ Verified" : "! Check", verRc,
++        DrawTextUtf8(hdc, verified ? "✓ 已校验" : "! 需检查", verRc,
+                      verified ? T_GREEN : T_RED, f_badge_, DT_CENTER | DT_VCENTER | DT_SINGLELINE);
+ 
+         char pctTxt[24];
+@@ -778,10 +778,10 @@
+             RECT favPill{pillX, hy + 32, pillX + 92, hy + 53};
+             mission_art::FillRoundedRect(g, favPill, 10.5f, Gdiplus::Color(46, 245, 158, 11),
+                                          Gdiplus::Color(150, 245, 158, 11));
+-            DrawTextUtf8(hdc, "★ Protected", favPill, T_AMBER, f_badge_, DT_CENTER | DT_VCENTER | DT_SINGLELINE);
++            DrawTextUtf8(hdc, "★ 已保护", favPill, T_AMBER, f_badge_, DT_CENTER | DT_VCENTER | DT_SINGLELINE);
+             pillX += 100;
+         }
+-        DrawTextUtf8(hdc, "Saved " + FriendlyDate(rec.archived_at),
++        DrawTextUtf8(hdc, "保存于 " + FriendlyDate(rec.archived_at),
+                      {pillX + 2, hy + 32, rx + rw - 230, hy + 53}, T_MUTED, f_small_);
+ 
+         // 2. Side-by-Side Dual Visual Artwork Cards (Mission Art + In-Game Capture — both clickable to expand!)
+@@ -838,7 +838,7 @@
+                 mission_art::FillRoundedRect(g, expRc, 10.0f,
+                                              hov ? Gdiplus::Color(235, 22, 42, 62) : Gdiplus::Color(185, 14, 17, 24),
+                                              hov ? C_ACCENT() : Gdiplus::Color(110, 148, 163, 184));
+-                DrawTextUtf8(hdc, "⤢ Expand", expRc, hov ? T_ACCENT : T_SECONDARY, f_badge_,
++                DrawTextUtf8(hdc, "展开", expRc, hov ? T_ACCENT : T_SECONDARY, f_badge_,
+                              DT_CENTER | DT_VCENTER | DT_SINGLELINE);
+                 buttons_.push_back({rc, btn_id, tip});
+             }
+@@ -852,47 +852,47 @@
+             g.DrawPath(&bp, &brd);
+         };
+ 
+-        draw_art_panel(missionRc, split.mission_art_path, "MISSION ART",
++        draw_art_panel(missionRc, split.mission_art_path, "任务插画",
+                        split.mission_art_source + "  •  " + rec.display_name,
+-                       "No official mission art",
+-                       "Use Save Metadata -> Set Mission Art...",
++                       "暂无官方任务插画",
++                       "在“存档详情”->“设置任务插画...”中设置",
+                        "expand_mission_art",
+-                       "Click to expand full-size Official Mission Artwork with caption.");
+-
+-        draw_art_panel(capRc, split.live_capture_path, "IN-GAME CAPTURE",
+-                       "Captured live  •  " + FriendlyDate(rec.archived_at),
+-                       "No in-game capture for this save",
+-                       "Auto-captured when saving during live gameplay",
++                       "点击展开带说明的完整官方任务插画。");
++
++        draw_art_panel(capRc, split.live_capture_path, "游戏内截图",
++                       "实时捕获  •  " + FriendlyDate(rec.archived_at),
++                       "该存档暂无游戏内截图",
++                       "实时游玩中保存时自动捕获",
+                        "expand_live_cap",
+-                       "Click to expand full-size In-Game Capture screenshot with caption.");
++                       "点击展开带说明的完整游戏内截图。");
+ 
+         // 3. Clean Action Row
+         int ry = artY + artH + 14;
+ 
+-        DrawPillBtn(g, hdc, {rx, ry, rx + 128, ry + 36}, "load_sel", "Load Save",
+-                    "Loads this save into GTA 6 (automatically backs up your current live save first).",
++        DrawPillBtn(g, hdc, {rx, ry, rx + 128, ry + 36}, "load_sel", "加载存档",
++                    "将此存档加载到 GTA 6（会先自动备份当前实时存档）。",
+                     C_GREEN_BTN(), C_GREEN_HOV(), T_PRIMARY, Gdiplus::Color(0, 0, 0, 0), 8.0f, f_bold_);
+ 
+         DrawPillBtn(g, hdc, {rx + 136, ry, rx + 240, ry + 36}, "fav_sel",
+-                    rec.is_favorite ? "★ Favorited" : "☆ Favorite",
+-                    "Pin to top and lock against deletion or autosave rotation.",
++                    rec.is_favorite ? "★ 已收藏" : "☆ 收藏",
++                    "置顶并锁定，防止被删除或自动轮换清除。",
+                     rec.is_favorite ? Gdiplus::Color(44, 245, 158, 11) : C_CARD_SUB(), C_CARD_HOV(),
+                     rec.is_favorite ? T_AMBER : T_SECONDARY, C_HAIRLINE(), 8.0f, f_bold_);
+ 
+         DrawPillBtn(g, hdc, {rx + 248, ry, rx + 334, ry + 36}, "cmp_sel",
+-                    compare_id_ == rec.id ? "Comparing" : "Compare",
+-                    "Pin this save, then click another save to see the differences.",
++                    compare_id_ == rec.id ? "对比中" : "对比",
++                    "固定此存档，再点击另一个存档查看差异。",
+                     compare_id_ == rec.id ? C_ACCENT_BG() : C_CARD_SUB(), C_CARD_HOV(),
+                     compare_id_ == rec.id ? T_ACCENT : T_SECONDARY, C_HAIRLINE(), 8.0f, f_body_);
+ 
+-        DrawPillBtn(g, hdc, {rx + 342, ry, rx + 412, ry + 36}, "del_sel", "Delete",
+-                    "Move to History -> Deleted Saves (recoverable anytime).",
++        DrawPillBtn(g, hdc, {rx + 342, ry, rx + 412, ry + 36}, "del_sel", "删除",
++                    "移至“历史”->“已删除存档”（可随时恢复）。",
+                     C_CARD_SUB(), C_RED_HOV(), T_MUTED, C_HAIRLINE(), 8.0f, f_body_);
+ 
+         // Right-aligned Progressive Disclosure Toggle ("Save Metadata ▾")
+         DrawPillBtn(g, hdc, {rx + rw - 142, ry, rx + rw, ry + 36}, "toggle_meta",
+-                    show_metadata_ ? "Overview ▴" : "Save Metadata ▾",
+-                    "Show or hide technical metadata (SHA-256 hash, save slot, coordinates, file size).",
++                    show_metadata_ ? "概览 ▴" : "存档详情 ▾",
++                    "显示或隐藏技术元数据（SHA-256 哈希、存档槽位、坐标、文件大小）。",
+                     show_metadata_ ? C_ACCENT_BG() : C_CARD_SUB(), C_CARD_HOV(),
+                     show_metadata_ ? T_ACCENT : T_SECONDARY,
+                     show_metadata_ ? Gdiplus::Color(110, 56, 189, 248) : C_HAIRLINE(), 8.0f, f_small_);
+@@ -914,28 +914,28 @@
+                 DrawTextUtf8(hdc, sub, {x + 14, y0 + 50, x + w_box - 12, y0 + 67}, T_MUTED, f_small_);
+             };
+ 
+-            std::string moneySub = "Total balance";
++            std::string moneySub = "总余额";
+             if (rec.info.money_pocket > 0 || rec.info.money_bank > 0) {
+-                moneySub = "Pocket " + asav::FormatMoney(rec.info.money_pocket) +
+-                           "  •  Bank " + asav::FormatMoney(rec.info.money_bank);
+-            }
+-            draw_stat3(rx, ry, w3, "MONEY",
+-                       rec.info.has_money ? asav::FormatMoney(rec.info.money) : "Unavailable",
++                moneySub = "现金 " + asav::FormatMoney(rec.info.money_pocket) +
++                           "  •  银行 " + asav::FormatMoney(rec.info.money_bank);
++            }
++            draw_stat3(rx, ry, w3, "金钱",
++                       rec.info.has_money ? asav::FormatMoney(rec.info.money) : "不可用",
+                        moneySub, T_GREEN);
+ 
+-            std::string statusClean = rec.info.wanted_status.empty() ? "Free Roam" : rec.info.wanted_status;
++            std::string statusClean = rec.info.wanted_status.empty() ? "自由漫游" : rec.info.wanted_status;
+             if (auto p = statusClean.find("| "); p != std::string::npos) statusClean = statusClean.substr(p + 2);
+             if (auto p = statusClean.find(" | Clock"); p != std::string::npos) statusClean = statusClean.substr(0, p);
+-            draw_stat3(rx + w3 + gap3, ry, w3, "PLAYTIME",
+-                       rec.info.has_playtime ? ShortPlaytime(rec.info.playtime_seconds) : "Unavailable",
++            draw_stat3(rx + w3 + gap3, ry, w3, "游玩时间",
++                       rec.info.has_playtime ? ShortPlaytime(rec.info.playtime_seconds) : "不可用",
+                        statusClean, T_PRIMARY);
+ 
+             std::string vehCount = rec.info.garage_vehicles.empty()
+-                                       ? "No vehicles"
+-                                       : (std::to_string(rec.info.garage_vehicles.size()) + " Vehicles");
+-            std::string outfitSub = rec.info.outfit_loadout.empty() ? "Wardrobe synced" : rec.info.outfit_loadout;
++                                       ? "无车辆"
++                                       : (std::to_string(rec.info.garage_vehicles.size()) + " 辆车");
++            std::string outfitSub = rec.info.outfit_loadout.empty() ? "服装已同步" : rec.info.outfit_loadout;
+             if (auto p = outfitSub.find(" ("); p != std::string::npos) outfitSub = outfitSub.substr(0, p);
+-            draw_stat3(rx + (w3 + gap3) * 2, ry, rw - (w3 + gap3) * 2, "GARAGE & OUTFITS",
++            draw_stat3(rx + (w3 + gap3) * 2, ry, rw - (w3 + gap3) * 2, "车库与服装",
+                        vehCount, outfitSub, T_PRIMARY);
+ 
+             ry += kh + 10;
+@@ -949,7 +949,7 @@
+                 }
+                 RECT vrc{rx, ry, rx + rw, ry + 34};
+                 mission_art::FillRoundedRect(g, vrc, 8.0f, C_CARD_SUB());
+-                DrawTextUtf8(hdc, "Garage:  " + vehs, {vrc.left + 12, vrc.top, vrc.right - 12, vrc.bottom},
++                DrawTextUtf8(hdc, "车库：" + vehs, {vrc.left + 12, vrc.top, vrc.right - 12, vrc.bottom},
+                              T_SECONDARY, f_small_);
+                 ry += 42;
+             }
+@@ -959,10 +959,10 @@
+             if (!compare_id_.empty() && compare_id_ != rec.id && mgr_.GetRecordById(compare_id_, cmp)) {
+                 RECT drc{rx, ry, rx + rw, ry + 48};
+                 mission_art::FillRoundedRect(g, drc, 9.0f, C_ACCENT_BG(), Gdiplus::Color(110, 56, 189, 248));
+-                DrawTextUtf8(hdc, "Comparing against \"" + cmp.display_name + "\" (" + FriendlyDate(cmp.archived_at) + ")",
++                DrawTextUtf8(hdc, "对比基准：“" + cmp.display_name + "”（" + FriendlyDate(cmp.archived_at) + "）",
+                              {drc.left + 12, drc.top + 5, drc.right - 12, drc.top + 22}, T_ACCENT, f_small_);
+                 char dbuf[160];
+-                std::snprintf(dbuf, sizeof(dbuf), "Progress %+.2f%%    •    Money %s    •    Playtime %+lldm",
++                std::snprintf(dbuf, sizeof(dbuf), "进度 %+.2f%%    •    金钱 %s    •    游玩时间 %+lldm 分钟",
+                               rec.info.completion_pct - cmp.info.completion_pct,
+                               asav::FormatMoney(rec.info.money - cmp.info.money).c_str(),
+                               (long long)((rec.info.playtime_seconds - cmp.info.playtime_seconds) / 60));
+@@ -1008,14 +1008,14 @@
+                 RECT ltag{locRc.left + 12, locRc.top + 12, locRc.left + 218, locRc.top + 32};
+                 mission_art::FillRoundedRect(g, ltag, 10.0f, Gdiplus::Color(195, 14, 17, 24),
+                                              Gdiplus::Color(110, 148, 163, 184));
+-                DrawTextUtf8(hdc, "LOCATION  •  TIME  •  WEATHER", ltag, T_PRIMARY, f_badge_,
++                DrawTextUtf8(hdc, "地点  •  时间  •  天气", ltag, T_PRIMARY, f_badge_,
+                              DT_CENTER | DT_VCENTER | DT_SINGLELINE);
+ 
+                 RECT lexp{locRc.right - 78, locRc.top + 12, locRc.right - 12, locRc.top + 32};
+                 mission_art::FillRoundedRect(g, lexp, 10.0f,
+                                              locHov ? Gdiplus::Color(235, 22, 42, 62) : Gdiplus::Color(185, 14, 17, 24),
+                                              locHov ? C_ACCENT() : Gdiplus::Color(110, 148, 163, 184));
+-                DrawTextUtf8(hdc, "⤢ Expand", lexp, locHov ? T_ACCENT : T_SECONDARY, f_badge_,
++                DrawTextUtf8(hdc, "展开", lexp, locHov ? T_ACCENT : T_SECONDARY, f_badge_,
+                              DT_CENTER | DT_VCENTER | DT_SINGLELINE);
+ 
+                 // 3-Column Location / In-Game Time / Weather Readout along bottom of Leonida backdrop
+@@ -1025,26 +1025,26 @@
+                 std::string timeVal = rec.info.in_game_clock.empty() ? "—" : mission_art::FormatClock12h(rec.info.in_game_clock);
+                 std::string timeSub = mission_art::TimeOfDayPeriod(clockRaw);
+                 if (!rec.info.in_game_date.empty()) timeSub += "  •  " + rec.info.in_game_date;
+-                std::string weatherVal = rec.info.in_game_weather.empty() ? "Clear / Dynamic" : rec.info.in_game_weather;
++                std::string weatherVal = rec.info.in_game_weather.empty() ? "晴朗 / 动态" : rec.info.in_game_weather;
+                 std::string weatherSub = rec.info.in_game_weather.empty()
+-                                             ? (mgr_.IsViseInstalled() ? "Captured live on next save" : "Leonida dynamic weather")
+-                                             : "Recorded live in-game";
++                                             ? (mgr_.IsViseInstalled() ? "下次保存时实时捕获" : "雷奥奈达动态天气")
++                                             : "游戏内实时记录";
+ 
+                 // Column 1: Location
+-                DrawTextUtf8(hdc, "LOCATION", {locRc.left + 16, infoY, locRc.left + 16 + colW, infoY + 16}, T_MUTED, f_badge_);
++                DrawTextUtf8(hdc, "地点", {locRc.left + 16, infoY, locRc.left + 16 + colW, infoY + 16}, T_MUTED, f_badge_);
+                 DrawTextUtf8(hdc, regName, {locRc.left + 16, infoY + 16, locRc.left + 16 + colW, infoY + 42}, T_ACCENT, f_stat_);
+-                DrawTextUtf8(hdc, coords.empty() ? "State of Leonida" : ("Coords " + coords),
++                DrawTextUtf8(hdc, coords.empty() ? "雷奥奈达州" : ("坐标 " + coords),
+                              {locRc.left + 16, infoY + 43, locRc.left + 16 + colW, infoY + 60}, T_SECONDARY, f_small_);
+ 
+                 // Column 2: In-Game Time
+                 int c2x = locRc.left + 18 + colW;
+-                DrawTextUtf8(hdc, "IN-GAME TIME", {c2x, infoY, c2x + colW, infoY + 16}, T_MUTED, f_badge_);
++                DrawTextUtf8(hdc, "游戏内时间", {c2x, infoY, c2x + colW, infoY + 16}, T_MUTED, f_badge_);
+                 DrawTextUtf8(hdc, timeVal, {c2x, infoY + 16, c2x + colW, infoY + 42}, T_PRIMARY, f_stat_);
+                 DrawTextUtf8(hdc, timeSub, {c2x, infoY + 43, c2x + colW, infoY + 60}, T_SECONDARY, f_small_);
+ 
+                 // Column 3: Weather
+                 int c3x = locRc.left + 20 + colW * 2;
+-                DrawTextUtf8(hdc, "WEATHER", {c3x, infoY, locRc.right - 16, infoY + 16}, T_MUTED, f_badge_);
++                DrawTextUtf8(hdc, "天气", {c3x, infoY, locRc.right - 16, infoY + 16}, T_MUTED, f_badge_);
+                 DrawTextUtf8(hdc, weatherVal, {c3x, infoY + 16, locRc.right - 16, infoY + 42},
+                              rec.info.in_game_weather.empty() ? T_SECONDARY : T_AMBER, f_stat_);
+                 DrawTextUtf8(hdc, weatherSub, {c3x, infoY + 43, locRc.right - 16, infoY + 60}, T_MUTED, f_small_);
+@@ -1058,17 +1058,17 @@
+                 g.DrawPath(&bp, &brd);
+ 
+                 buttons_.push_back({locRc, "expand_location_art",
+-                                    "Click to expand full Leonida Region Backdrop with Location, Time & Weather details."});
++                                    "点击展开完整雷奥奈达区域背景及地点、时间与天气详情。"});
+             }
+ 
+             // Quiet Live Status line at bottom of inspector
+             if (!live_slots_.empty()) {
+                 const auto& ls = live_slots_[0];
+-                std::string lm = ls.info.chapter_or_mission.empty() ? "Active Save" : ls.info.chapter_or_mission;
++                std::string lm = ls.info.chapter_or_mission.empty() ? "当前存档" : ls.info.chapter_or_mission;
+                 char lbuf[160];
+-                std::snprintf(lbuf, sizeof(lbuf), "Live in GTA 6: %s (%.1f%%)  •  %s",
++                std::snprintf(lbuf, sizeof(lbuf), "GTA 6 实时存档：%s (%.1f%%)  •  %s",
+                               lm.c_str(), ls.info.completion_pct,
+-                              ls.is_archived ? "Backed up" : "New save ready");
++                              ls.is_archived ? "已备份" : "新存档就绪");
+                 DrawTextUtf8(hdc, lbuf, {rx, right.bottom - 26, rx + rw, right.bottom - 8},
+                              ls.is_archived ? T_MUTED : T_AMBER, f_small_);
+             }
+@@ -1085,38 +1085,38 @@
+                 my += 23;
+             };
+ 
+-            meta_row("Save Type:", recBadge.meta_label, recBadge.text);
+-            meta_row("SHA-256 Integrity:", rec.checksum_status + "  (" + rec.sha256 + ")",
++            meta_row("存档类型：", recBadge.meta_label, recBadge.text);
++            meta_row("SHA-256 完整性：", rec.checksum_status + "  (" + rec.sha256 + ")",
+                      verified ? T_GREEN : T_RED);
+-            meta_row("Format & Slot:", rec.info.format_label + "  •  " + rec.original_slot_dir + " / " + rec.original_version_dir);
+-            meta_row("Mission Progress ID:", rec.info.progress_flags_hex.empty() ? "N/A" : rec.info.progress_flags_hex, T_ACCENT);
+-            meta_row("Storage Size:", savemgr::FormatBytes(rec.file_size) + " archived  •  " +
+-                                      savemgr::FormatBytes(rec.info.uncompressed_size) + " uncompressed");
+-            meta_row("Saved (UTC):", rec.info.save_timestamp.empty() ? rec.archived_at : rec.info.save_timestamp);
+-            meta_row("Exact Coordinates:", rec.info.in_game_location.empty() ? "Unavailable" : rec.info.in_game_location);
+-            meta_row("In-Game Time / Weather:",
++            meta_row("格式与槽位：", rec.info.format_label + "  •  " + rec.original_slot_dir + " / " + rec.original_version_dir);
++            meta_row("任务进度 ID：", rec.info.progress_flags_hex.empty() ? "N/A" : rec.info.progress_flags_hex, T_ACCENT);
++            meta_row("存储大小：", savemgr::FormatBytes(rec.file_size) + " 已归档  •  " +
++                                      savemgr::FormatBytes(rec.info.uncompressed_size) + " 未压缩");
++            meta_row("保存时间 (UTC)：", rec.info.save_timestamp.empty() ? rec.archived_at : rec.info.save_timestamp);
++            meta_row("精确坐标：", rec.info.in_game_location.empty() ? "不可用" : rec.info.in_game_location);
++            meta_row("游戏内时间 / 天气：",
+                      (rec.info.in_game_clock.empty() ? "—" : (mission_art::FormatClock12h(rec.info.in_game_clock) + " (" + mission_art::TimeOfDayPeriod(clockRaw) + ")")) +
+                      (rec.info.in_game_date.empty() ? "" : ("  •  " + rec.info.in_game_date)) +
+-                     "  •  " + (rec.info.in_game_weather.empty() ? "Dynamic" : rec.info.in_game_weather));
+-            meta_row("Mission Art:", split.has_mission_art()
++                     "  •  " + (rec.info.in_game_weather.empty() ? "动态" : rec.info.in_game_weather));
++            meta_row("任务插画：", split.has_mission_art()
+                                          ? (split.mission_art_source + " (" + split.mission_art_path.filename().string() + ")")
+-                                         : "Unavailable");
+-            meta_row("In-Game Capture:", split.has_live_capture()
++                                         : "不可用");
++            meta_row("游戏内截图：", split.has_live_capture()
+                                              ? split.live_capture_path.filename().string()
+-                                             : "None for this save");
+-            if (rec.info.kills > 0) meta_row("Total Kills:", std::to_string(rec.info.kills));
+-            if (!rec.notes.empty()) meta_row("Notes:", rec.notes);
++                                             : "此存档无");
++            if (rec.info.kills > 0) meta_row("总击杀：", std::to_string(rec.info.kills));
++            if (!rec.notes.empty()) meta_row("备注：", rec.notes);
+ 
+             // Quick utility buttons below metadata panel
+             int by = mbox.bottom + 10;
+-            DrawPillBtn(g, hdc, {rx, by, rx + 144, by + 32}, "open_arch", "Archive Folder",
+-                        "Open the verified archive storage folder in Windows Explorer.",
++            DrawPillBtn(g, hdc, {rx, by, rx + 144, by + 32}, "open_arch", "归档目录",
++                        "在资源管理器中打开已校验的归档目录。",
+                         C_CARD_SUB(), C_CARD_HOV(), T_SECONDARY, C_HAIRLINE(), 8.0f, f_small_);
+-            DrawPillBtn(g, hdc, {rx + 152, by, rx + 306, by + 32}, "pick_mission_art", "Set Mission Art...",
+-                        "Assign a custom JPG/PNG image to all saves for \"" + rec.display_name + "\".",
++            DrawPillBtn(g, hdc, {rx + 152, by, rx + 306, by + 32}, "pick_mission_art", "设置任务插画...",
++                        "为“" + rec.display_name + "”的所有存档指定自定义 JPG/PNG 图片。",
+                         C_CARD_SUB(), C_CARD_HOV(), T_ACCENT, C_HAIRLINE(), 8.0f, f_small_);
+-            DrawPillBtn(g, hdc, {rx + 314, by, rx + 468, by + 32}, "open_art", "Mission Art Folder",
+-                        "Open mission_art folder to manage custom mission images.",
++            DrawPillBtn(g, hdc, {rx + 314, by, rx + 468, by + 32}, "open_art", "任务插画目录",
++                        "打开 mission_art 文件夹管理自定义任务图片。",
+                         C_CARD_SUB(), C_CARD_HOV(), T_SECONDARY, C_HAIRLINE(), 8.0f, f_small_);
+         }
+     }
+@@ -1139,7 +1139,7 @@
+         // Dimmed backdrop covering entire window (clicking outside modal minimizes)
+         Gdiplus::SolidBrush dimBr(Gdiplus::Color(224, 9, 11, 16));
+         g.FillRectangle(&dimBr, 0, 0, W, H);
+-        buttons_.push_back({{0, 0, W, H}, "close_lightbox", "Click outside or press Esc to minimize preview."});
++        buttons_.push_back({{0, 0, W, H}, "close_lightbox", "点击外部或按 Esc 收起预览。"});
+ 
+         int padX = std::max(36, W / 16);
+         int padY = std::max(28, H / 16);
+@@ -1151,17 +1151,17 @@
+         // Header Bar (54px)
+         int hx = modal.left + 20;
+         int hy = modal.top + 12;
+-        const char* pillLbl = "OFFICIAL MISSION ART";
++        const char* pillLbl = "官方任务插画";
+         COLORREF pillCol = T_ACCENT;
+         Gdiplus::Color pillBg = C_ACCENT_BG();
+         Gdiplus::Color pillBdr(140, 56, 189, 248);
+         if (expanded_art_ == ExpandedArt::LiveCapture) {
+-            pillLbl = "IN-GAME CAPTURE";
++            pillLbl = "游戏内截图";
+             pillCol = T_GREEN;
+             pillBg = Gdiplus::Color(40, 34, 197, 94);
+             pillBdr = Gdiplus::Color(145, 34, 197, 94);
+         } else if (expanded_art_ == ExpandedArt::LocationBackdrop) {
+-            pillLbl = "LEONIDA REGION BACKDROP";
++            pillLbl = "雷奥奈达区域背景";
+             pillCol = T_AMBER;
+             pillBg = Gdiplus::Color(44, 245, 158, 11);
+             pillBdr = Gdiplus::Color(150, 245, 158, 11);
+@@ -1175,16 +1175,16 @@
+         // Right side of modal header: quick view switcher pills + prominent Minimize button
+         int bx = modal.right - 20;
+         RECT minRc{bx - 114, hy, bx, hy + 32};
+-        DrawPillBtn(g, hdc, minRc, "close_lightbox", "− Minimize",
+-                    "Return to Save Manager (Esc).",
++        DrawPillBtn(g, hdc, minRc, "close_lightbox", "收起",
++                    "返回存档管理器 (Esc)。",
+                     C_CARD_SUB(), C_CARD_HOV(), T_PRIMARY, C_HAIRLINE(), 8.0f, f_bold_);
+         bx = minRc.left - 12;
+ 
+         // Switcher pills so user can flip directly between all available visuals while expanded
+         RECT swLoc{bx - 102, hy + 2, bx, hy + 30};
+         bool actLoc = (expanded_art_ == ExpandedArt::LocationBackdrop);
+-        DrawPillBtn(g, hdc, swLoc, "expand_location_art", "Location Art",
+-                    "View Leonida Region, Time & Weather backdrop.",
++        DrawPillBtn(g, hdc, swLoc, "expand_location_art", "地点背景",
++                    "查看雷奥奈达区域、时间与天气背景。",
+                     actLoc ? C_ACCENT_BG() : C_CARD_SUB(), C_CARD_HOV(),
+                     actLoc ? T_ACCENT : T_SECONDARY,
+                     actLoc ? Gdiplus::Color(130, 56, 189, 248) : C_HAIRLINE(), 8.0f, f_small_);
+@@ -1193,8 +1193,8 @@
+         if (split.has_live_capture()) {
+             RECT swCap{bx - 104, hy + 2, bx, hy + 30};
+             bool actCap = (expanded_art_ == ExpandedArt::LiveCapture);
+-            DrawPillBtn(g, hdc, swCap, "expand_live_cap", "In-Game Cap",
+-                        "View full-size captured in-game screenshot.",
++            DrawPillBtn(g, hdc, swCap, "expand_live_cap", "游戏截图",
++                        "查看完整游戏内截图。",
+                         actCap ? C_ACCENT_BG() : C_CARD_SUB(), C_CARD_HOV(),
+                         actCap ? T_ACCENT : T_SECONDARY,
+                         actCap ? Gdiplus::Color(130, 56, 189, 248) : C_HAIRLINE(), 8.0f, f_small_);
+@@ -1203,8 +1203,8 @@
+         if (split.has_mission_art()) {
+             RECT swMis{bx - 96, hy + 2, bx, hy + 30};
+             bool actMis = (expanded_art_ == ExpandedArt::MissionArt);
+-            DrawPillBtn(g, hdc, swMis, "expand_mission_art", "Mission Art",
+-                        "View full-size Official GTA 6 Mission Artwork.",
++            DrawPillBtn(g, hdc, swMis, "expand_mission_art", "任务插画",
++                        "查看完整官方 GTA 6 任务插画。",
+                         actMis ? C_ACCENT_BG() : C_CARD_SUB(), C_CARD_HOV(),
+                         actMis ? T_ACCENT : T_SECONDARY,
+                         actMis ? Gdiplus::Color(130, 56, 189, 248) : C_HAIRLINE(), 8.0f, f_small_);
+@@ -1216,12 +1216,12 @@
+ 
+         if (expanded_art_ == ExpandedArt::MissionArt) {
+             if (!mission_art::DrawImageContained(g, img_cache_, imgRc, 10.0f, split.mission_art_path)) {
+-                DrawTextUtf8(hdc, "Mission artwork unavailable for this save.", imgRc, T_MUTED, f_title_,
++                DrawTextUtf8(hdc, "此存档暂无任务插画。", imgRc, T_MUTED, f_title_,
+                              DT_CENTER | DT_VCENTER | DT_SINGLELINE);
+             }
+         } else if (expanded_art_ == ExpandedArt::LiveCapture) {
+             if (!mission_art::DrawImageContained(g, img_cache_, imgRc, 10.0f, split.live_capture_path)) {
+-                DrawTextUtf8(hdc, "No in-game capture available for this save.", imgRc, T_MUTED, f_title_,
++                DrawTextUtf8(hdc, "此存档暂无游戏内截图。", imgRc, T_MUTED, f_title_,
+                              DT_CENTER | DT_VCENTER | DT_SINGLELINE);
+             }
+         } else {
+@@ -1237,30 +1237,30 @@
+         char pctStr[32];
+         std::snprintf(pctStr, sizeof(pctStr), "%.2f%%", rec.info.completion_pct);
+         if (expanded_art_ == ExpandedArt::MissionArt) {
+-            capTitle = split.mission_art_source + "  —  " + rec.display_name + " (" + pctStr + " story completion)";
+-            capSub = "What's shown: Official Rockstar GTA 6 mission still read directly from your local ttdb_ui.ttpf texture store  •  Saved " +
+-                     FriendlyDate(rec.archived_at) + " in " + regName;
++            capTitle = split.mission_art_source + "  —  " + rec.display_name + "（剧情完成度 " + pctStr + "）";
++            capSub = "说明：直接从本地 ttdb_ui.ttpf 纹理库读取的 Rockstar 官方 GTA 6 任务画面  •  保存于 " +
++                     FriendlyDate(rec.archived_at) + "  地点：" + regName;
+         } else if (expanded_art_ == ExpandedArt::LiveCapture) {
+-            capTitle = "Live In-Game Capture  —  " + rec.display_name + " (" + FriendlyDate(rec.archived_at) + ")";
+-            capSub = "What's shown: Exact gameplay frame captured when this save was archived  •  " + regName +
+-                     (rec.info.in_game_clock.empty() ? "" : ("  •  In-game time " + mission_art::FormatClock12h(rec.info.in_game_clock))) +
++            capTitle = "游戏内实时截图  —  " + rec.display_name + "（" + FriendlyDate(rec.archived_at) + "）";
++            capSub = "说明：归档此存档时捕获的精确游戏画面  •  " + regName +
++                     (rec.info.in_game_clock.empty() ? "" : ("  •  游戏内时间 " + mission_art::FormatClock12h(rec.info.in_game_clock))) +
+                      (rec.info.has_money ? ("  •  " + asav::FormatMoney(rec.info.money)) : "");
+         } else {
+-            std::string tDisp = rec.info.in_game_clock.empty() ? "Unknown time"
++            std::string tDisp = rec.info.in_game_clock.empty() ? "未知时间"
+                                                                : (mission_art::FormatClock12h(rec.info.in_game_clock) + " (" + mission_art::TimeOfDayPeriod(clockRaw) + ")");
+-            std::string wDisp = rec.info.in_game_weather.empty() ? "Clear / Dynamic" : rec.info.in_game_weather;
+-            capTitle = regName + "  —  Leonida Region & Atmosphere Preview";
+-            capSub = "What's shown: Stylized " + regName + " backdrop matched to save time & weather  •  Time: " + tDisp +
+-                     (rec.info.in_game_date.empty() ? "" : (", " + rec.info.in_game_date)) +
+-                     "  •  Weather: " + wDisp +
+-                     (coords.empty() ? "" : ("  •  Coords: " + coords));
++            std::string wDisp = rec.info.in_game_weather.empty() ? "晴朗 / 动态" : rec.info.in_game_weather;
++            capTitle = regName + "  —  雷奥奈达区域与氛围预览";
++            capSub = "说明：风格化的 " + regName + " 区域背景，匹配存档时间与天气  •  时间：" + tDisp +
++                     (rec.info.in_game_date.empty() ? "" : ("，" + rec.info.in_game_date)) +
++                     "  •  天气：" + wDisp +
++                     (coords.empty() ? "" : ("  •  坐标：" + coords));
+         }
+ 
+         DrawTextUtf8(hdc, capTitle, {capBox.left + 16, capBox.top + 10, capBox.right - 200, capBox.top + 34},
+                      T_PRIMARY, f_head_);
+         DrawTextUtf8(hdc, capSub, {capBox.left + 16, capBox.top + 36, capBox.right - 16, capBox.bottom - 8},
+                      T_SECONDARY, f_small_);
+-        DrawTextUtf8(hdc, "Esc or Minimize to return", {capBox.right - 190, capBox.top + 12, capBox.right - 16, capBox.top + 32},
++        DrawTextUtf8(hdc, "按 Esc 或“收起”返回", {capBox.right - 190, capBox.top + 12, capBox.right - 16, capBox.top + 32},
+                      T_MUTED, f_small_, DT_RIGHT | DT_VCENTER | DT_SINGLELINE);
+     }
+ 
+@@ -1279,15 +1279,15 @@
+         mission_art::FillRoundedRect(g, card, 14.0f, C_CARD(), C_HAIRLINE());
+ 
+         int x = card.left + 28, innerW = cw - 56, cy = card.top + 24;
+-        DrawTextUtf8(hdc, "Silent Background Autosave", {x, cy, x + innerW - 80, cy + 28}, T_PRIMARY, f_hero_);
+-        DrawTextUtf8(hdc, "Saves quietly in the background without pausing GTA 6 — works while driving or in combat.",
++        DrawTextUtf8(hdc, "静默后台自动存档", {x, cy, x + innerW - 80, cy + 28}, T_PRIMARY, f_hero_);
++        DrawTextUtf8(hdc, "在后台安静保存，完全不暂停 GTA 6 —— 驾驶或战斗时也能工作。",
+                      {x, cy + 32, x + innerW - 80, cy + 52}, T_MUTED, f_body_);
+ 
+         // Modern Pill Toggle Switch (top right of card)
+         DrawToggleSwitch(g, {card.right - 28 - 58, cy + 8, card.right - 28, cy + 38},
+                          st.autosave_enabled, "toggle_auto",
+-                         auto_unbound ? "Turn silent timed autosaving ON or OFF."
+-                                      : ("Turn silent timed autosaving ON or OFF (" + auto_hk + ")."));
++                         auto_unbound ? "开启或关闭定时静默自动存档。"
++                                      : ("开启或关闭定时静默自动存档（" + auto_hk + "）。"));
+ 
+         cy += 70;
+         Gdiplus::Pen divPen(C_HAIRLINE(), 1.0f);
+@@ -1295,17 +1295,17 @@
+         cy += 16;
+ 
+         // Interval Picker (presets 2m..4h + custom steppers up to 1 year / 525,600 min)
+-        DrawTextUtf8(hdc, "Save every", {x, cy, x + 120, cy + 22}, T_SECONDARY, f_bold_);
+-        std::string curIntLbl = "Current: " + savemgr::FormatIntervalLabel(st.autosave_interval_min);
++        DrawTextUtf8(hdc, "保存间隔", {x, cy, x + 120, cy + 22}, T_SECONDARY, f_bold_);
++        std::string curIntLbl = "当前：" + savemgr::FormatIntervalLabel(st.autosave_interval_min);
+         DrawTextUtf8(hdc, curIntLbl, {x + innerW - 390, cy, x + innerW - 236, cy + 22},
+                      T_ACCENT, f_small_, DT_RIGHT | DT_VCENTER | DT_SINGLELINE);
+         struct IntStep { int delta; const char* lbl; int w; const char* tip; };
+         IntStep steps[] = {
+-            {-15, "-15m", 46, "Decrease autosave interval by 15 minutes."},
+-            {-1,  "-1m",  40, "Decrease autosave interval by 1 minute."},
+-            {1,   "+1m",  40, "Increase autosave interval by 1 minute."},
+-            {15,  "+15m", 46, "Increase autosave interval by 15 minutes."},
+-            {60,  "+1h",  40, "Increase autosave interval by 1 hour (or edit [autosave] interval_min in INI for up to 525,600 min)."},
++            {-15, "-15分", 46, "自动存档间隔减少 15 分钟。"},
++            {-1,  "-1分",  40, "自动存档间隔减少 1 分钟。"},
++            {1,   "+1分",  40, "自动存档间隔增加 1 分钟。"},
++            {15,  "+15分", 46, "自动存档间隔增加 15 分钟。"},
++            {60,  "+1时",  40, "自动存档间隔增加 1 小时（或在 INI 的 [autosave] interval_min 中编辑，最大 525,600 分钟）。"},
+         };
+         int sx = x + innerW - 228;
+         for (const auto& sp : steps) {
+@@ -1319,9 +1319,9 @@
+         int px = x;
+         for (int m : presets) {
+             bool act = (st.autosave_interval_min == m);
+-            std::string plbl = (m >= 60) ? (std::to_string(m / 60) + "h") : (std::to_string(m) + "m");
++            std::string plbl = (m >= 60) ? (std::to_string(m / 60) + "时") : (std::to_string(m) + "分");
+             DrawPillBtn(g, hdc, {px, cy, px + 72, cy + 32}, "int_" + std::to_string(m), plbl,
+-                        "Trigger a silent autosave every " + savemgr::FormatIntervalLabel(m) + ".",
++                        "每隔 " + savemgr::FormatIntervalLabel(m) + " 触发一次静默自动存档。",
+                         act ? C_ACCENT_BG() : C_CARD_SUB(), act ? C_ACCENT_BG() : C_CARD_HOV(),
+                         act ? T_ACCENT : T_SECONDARY,
+                         act ? Gdiplus::Color(130, 56, 189, 248) : C_HAIRLINE(), 8.0f, f_bold_);
+@@ -1334,7 +1334,7 @@
+                                 int current_cap, int current_cnt) {
+             DrawTextUtf8(hdc, label, {x, cy, x + innerW - 180, cy + 20}, T_SECONDARY, f_bold_);
+             std::string cnt_str = std::to_string(current_cnt) + " / " +
+-                                  (current_cap == 0 ? "Unlimited" : std::to_string(current_cap)) + " unlocked";
++                                  (current_cap == 0 ? "不限" : std::to_string(current_cap)) + " 个未锁定";
+             DrawTextUtf8(hdc, cnt_str, {x + innerW - 180, cy, x + innerW, cy + 20}, T_MUTED, f_small_,
+                          DT_RIGHT | DT_VCENTER | DT_SINGLELINE);
+             cy += 24;
+@@ -1342,11 +1342,11 @@
+             int rx = x;
+             for (int c : caps) {
+                 bool act = (current_cap == c);
+-                std::string lbl = (c == 0) ? "Unlimited" : std::to_string(c);
++                std::string lbl = (c == 0) ? "不限" : std::to_string(c);
+                 std::string tip = (c == 0)
+-                                      ? (std::string("Never auto-delete unlocked ") + kind_name + ".")
+-                                      : ("Keep the newest " + std::to_string(c) + " unlocked " + kind_name +
+-                                         "; older ones & screenshots delete automatically.");
++                                      ? (std::string("永不自动删除未锁定的 ") + kind_name + "。")
++                                      : ("仅保留最新 " + std::to_string(c) + " 个未锁定的 " + kind_name +
++                                         "，更旧存档及截图自动删除。");
+                 int bw = (c == 0) ? 84 : 64;
+                 DrawPillBtn(g, hdc, {rx, cy, rx + bw, cy + 32}, std::string(id_prefix) + std::to_string(c), lbl, tip,
+                             act ? C_ACCENT_BG() : C_CARD_SUB(), act ? C_ACCENT_BG() : C_CARD_HOV(),
+@@ -1357,8 +1357,8 @@
+             cy += 44;
+         };
+ 
+-        draw_cap_row("Mod Autosaves to keep", "macap_", "Mod Autosaves", st.mod_autosave_cap, counts.mod_auto);
+-        draw_cap_row("GTA 6 Autosaves to keep", "gcap_", "GTA 6 Autosaves", st.gta_autosave_cap, counts.gta_auto);
++        draw_cap_row("保留模组自动存档数", "macap_", "模组自动存档", st.mod_autosave_cap, counts.mod_auto);
++        draw_cap_row("保留 GTA 6 自动存档数", "gcap_", "GTA 6 自动存档", st.gta_autosave_cap, counts.gta_auto);
+ 
+         cy += 4;
+         g.DrawLine(&divPen, x, cy, x + innerW, cy);
+@@ -1367,21 +1367,21 @@
+         // Live Countdown + Save Now CTA
+         int64_t rem = mgr_.GetAutosaveRemainingSec();
+         std::string cbuf = st.autosave_enabled
+-                               ? ("Next silent autosave in " + savemgr::FormatCountdown(rem))
+-                               : "Autosave is currently paused";
++                               ? ("距下次静默自动存档 " + savemgr::FormatCountdown(rem))
++                               : "自动存档当前已暂停";
+         DrawTextUtf8(hdc, cbuf, {x, cy, x + innerW - 150, cy + 24},
+                      st.autosave_enabled ? T_GREEN : T_MUTED, f_title_);
+-        std::string capDesc = "Mod Auto: " + (st.mod_autosave_cap == 0 ? "∞" : std::to_string(st.mod_autosave_cap)) +
+-                              "  •  GTA Auto: " + (st.gta_autosave_cap == 0 ? "∞" : std::to_string(st.gta_autosave_cap)) +
+-                              "  •  Manual & Combined limits in Settings  •  ★ Favorites safe";
++        std::string capDesc = "模组自动：" + (st.mod_autosave_cap == 0 ? "∞" : std::to_string(st.mod_autosave_cap)) +
++                              "  •  游戏自动：" + (st.gta_autosave_cap == 0 ? "∞" : std::to_string(st.gta_autosave_cap)) +
++                              "  •  手动与总上限在“设置”中  •  ★ 收藏始终安全";
+         std::string stLine = mgr_.GetAutosaveStatus();
+         if (!stLine.empty() && stLine != "Disabled") {
+-            capDesc = "Status: " + stLine + "  •  " + capDesc;
++            capDesc = "状态：" + stLine + "  •  " + capDesc;
+         }
+         DrawTextUtf8(hdc, capDesc, {x, cy + 28, x + innerW - 150, cy + 48}, T_MUTED, f_small_);
+ 
+-        DrawPillBtn(g, hdc, {x + innerW - 130, cy + 4, x + innerW, cy + 42}, "auto_now", "Save Now",
+-                    "Trigger a silent background autosave right now.",
++        DrawPillBtn(g, hdc, {x + innerW - 130, cy + 4, x + innerW, cy + 42}, "auto_now", "立即保存",
++                    "立即触发一次静默后台自动存档。",
+                     C_GREEN_BTN(), C_GREEN_HOV(), T_PRIMARY, Gdiplus::Color(0, 0, 0, 0), 9.0f, f_bold_);
+ 
+         // Quiet Engine Status Card below
+@@ -1390,11 +1390,11 @@
+         bool vise = mgr_.IsViseInstalled();
+         Gdiplus::SolidBrush dotBr(vise ? C_GREEN() : C_AMBER());
+         g.FillEllipse(&dotBr, (float)engCard.left + 24.0f, (float)engCard.top + 27.0f, 10.0f, 10.0f);
+-        DrawTextUtf8(hdc, vise ? "VISE Silent Engine Active" : "Background Save Archiver Mode",
++        DrawTextUtf8(hdc, vise ? "VISE 静默引擎已启用" : "后台存档归档模式",
+                      {engCard.left + 44, engCard.top + 13, engCard.right - 20, engCard.top + 35},
+                      T_PRIMARY, f_bold_);
+-        DrawTextUtf8(hdc, vise ? "Directly triggers GTA 6's built-in silent autosave on your timer with zero menu interruption."
+-                               : "Archives every game save automatically. Install VISE (option 4: None) for direct timed engine saves.",
++        DrawTextUtf8(hdc, vise ? "直接按定时器触发 GTA 6 内置静默自动存档，不打断菜单操作。"
++                               : "自动归档每次游戏存档。安装 VISE（选项 4: None）可启用直接定时引擎保存。",
+                      {engCard.left + 44, engCard.top + 36, engCard.right - 20, engCard.top + 56},
+                      T_MUTED, f_small_);
+     }
+@@ -1403,15 +1403,15 @@
+     void PaintHistory(Gdiplus::Graphics& g, HDC hdc, RECT area) {
+         // Sub-tab segmented switch
+         DrawPillBtn(g, hdc, {area.left, area.top, area.left + 148, area.top + 34}, "hist_tl",
+-                    "Story Timeline", "Chronological view of your story progress & milestones.",
++                    "剧情时间线", "按时间顺序查看剧情进度与里程碑。",
+                     !history_show_deleted_ ? C_ACCENT_BG() : C_CARD(),
+                     !history_show_deleted_ ? C_ACCENT_BG() : C_CARD_HOV(),
+                     !history_show_deleted_ ? T_ACCENT : T_SECONDARY,
+                     !history_show_deleted_ ? Gdiplus::Color(110, 56, 189, 248) : C_HAIRLINE(), 17.0f, f_bold_);
+ 
+-        std::string delLbl = "Deleted Saves (" + std::to_string(bin_records_.size()) + ")";
++        std::string delLbl = "已删除存档 (" + std::to_string(bin_records_.size()) + ")";
+         DrawPillBtn(g, hdc, {area.left + 158, area.top, area.left + 324, area.top + 34}, "hist_bin",
+-                    delLbl, "Soft-deleted saves kept safely recoverable (last 20 / 30 days).",
++                    delLbl, "软删除的存档会安全保留（最近 20 个 / 30 天）。",
+                     history_show_deleted_ ? C_ACCENT_BG() : C_CARD(),
+                     history_show_deleted_ ? C_ACCENT_BG() : C_CARD_HOV(),
+                     history_show_deleted_ ? T_ACCENT : T_SECONDARY,
+@@ -1419,7 +1419,7 @@
+ 
+         if (history_show_deleted_ && !bin_records_.empty()) {
+             DrawPillBtn(g, hdc, {area.right - 136, area.top, area.right, area.top + 34}, "empty_bin",
+-                        "Empty Trash", "Permanently delete all items here along with their captured screenshots.",
++                        "清空回收站", "永久删除此处所有条目及其截图。",
+                         C_CARD_SUB(), C_RED_HOV(), T_RED, C_HAIRLINE(), 8.0f, f_small_);
+         }
+ 
+@@ -1429,7 +1429,7 @@
+             std::sort(items.begin(), items.end(), [](const auto& a, const auto& b) { return a.slot_number < b.slot_number; });
+             if (items.empty()) {
+                 mission_art::FillRoundedRect(g, {area.left, y, area.right, y + 76}, 10.0f, C_CARD(), C_HAIRLINE());
+-                DrawTextUtf8(hdc, "Your story timeline will build automatically as you play and save.",
++                DrawTextUtf8(hdc, "游玩并保存后，剧情时间线会自动生成。",
+                              {area.left + 20, y + 24, area.right - 20, y + 52}, T_MUTED, f_body_);
+                 return;
+             }
+@@ -1474,7 +1474,7 @@
+         } else {
+             if (bin_records_.empty()) {
+                 mission_art::FillRoundedRect(g, {area.left, y, area.right, y + 76}, 10.0f, C_CARD(), C_HAIRLINE());
+-                DrawTextUtf8(hdc, "No deleted saves. Anything you delete stays recoverable here.",
++                DrawTextUtf8(hdc, "没有已删除的存档。你删除的内容都会保留在这里以便恢复。",
+                              {area.left + 20, y + 24, area.right - 20, y + 52}, T_MUTED, f_body_);
+                 return;
+             }
+@@ -1484,10 +1484,10 @@
+                 mission_art::FillRoundedRect(g, card, 10.0f, C_CARD());
+                 DrawTextUtf8(hdc, r.display_name, {card.left + 16, card.top + 8, card.right - 140, card.top + 28},
+                              T_PRIMARY, f_bold_);
+-                DrawTextUtf8(hdc, "Deleted " + FriendlyDate(r.deleted_at),
++                DrawTextUtf8(hdc, "删除于 " + FriendlyDate(r.deleted_at),
+                              {card.left + 16, card.top + 28, card.right - 140, card.top + 46}, T_MUTED, f_small_);
+                 DrawPillBtn(g, hdc, {card.right - 110, card.top + 11, card.right - 14, card.bottom - 11},
+-                            "rest_" + r.id, "Restore", "Move this save back to your Saves list.",
++                            "rest_" + r.id, "恢复", "将此存档移回存档列表。",
+                             C_GREEN_BTN(), C_GREEN_HOV(), T_PRIMARY, Gdiplus::Color(0, 0, 0, 0), 8.0f, f_bold_);
+                 y += 62;
+             }
+@@ -1500,10 +1500,10 @@
+         OPENFILENAMEW ofn{};
+         ofn.lStructSize = sizeof(ofn);
+         ofn.hwndOwner = owner;
+-        ofn.lpstrFilter = L"Images (*.jpg;*.jpeg;*.png;*.bmp)\0*.jpg;*.jpeg;*.png;*.bmp\0All Files (*.*)\0*.*\0";
++        ofn.lpstrFilter = L"图片 (*.jpg;*.jpeg;*.png;*.bmp)\0*.jpg;*.jpeg;*.png;*.bmp\0所有文件 (*.*)\0*.*\0";
+         ofn.lpstrFile = path;
+         ofn.nMaxFile = MAX_PATH * 2;
+-        ofn.lpstrTitle = L"Choose Mission Artwork Image";
++        ofn.lpstrTitle = L"选择任务插画图片";
+         ofn.Flags = OFN_FILEMUSTEXIST | OFN_PATHMUSTEXIST | OFN_NOCHANGEDIR;
+         if (GetOpenFileNameW(&ofn)) return savemgr::Utf8FromWide(path);
+         return "";
+@@ -1538,50 +1538,50 @@
+         mission_art::FillRoundedRect(g, c1, 12.0f, C_CARD(), C_HAIRLINE());
+         int x = c1.left + 20, cw = w - 40, cy = c1.top + 10;
+ 
+-        DrawTextUtf8(hdc, "Folders & Game Runner", {x, cy, x + 280, cy + 20}, T_PRIMARY, f_head_);
+-        DrawTextUtf8(hdc, "Detected: " + mgr_.RunnerName() + (mgr_.IsViseInstalled() ? " (VISE Active)" : ""),
++        DrawTextUtf8(hdc, "目录与游戏运行器", {x, cy, x + 280, cy + 20}, T_PRIMARY, f_head_);
++        DrawTextUtf8(hdc, "检测到：" + mgr_.RunnerName() + (mgr_.IsViseInstalled() ? "（VISE 已启用）" : ""),
+                      {x + 280, cy, x + cw, cy + 20}, T_ACCENT, f_small_, DT_RIGHT | DT_VCENTER | DT_SINGLELINE);
+         cy += 24;
+ 
+         // Save Root row
+-        DrawTextUtf8(hdc, "Save Folder", {x, cy, x + 110, cy + 24}, T_MUTED, f_small_);
+-        DrawTextUtf8(hdc, mgr_.SaveRoot().empty() ? "Not detected" : mgr_.SaveRoot().string(),
++        DrawTextUtf8(hdc, "存档目录", {x, cy, x + 110, cy + 24}, T_MUTED, f_small_);
++        DrawTextUtf8(hdc, mgr_.SaveRoot().empty() ? "未检测到" : mgr_.SaveRoot().string(),
+                      {x + 112, cy, x + cw - 246, cy + 24}, T_PRIMARY, f_small_);
+-        DrawPillBtn(g, hdc, {x + cw - 238, cy, x + cw - 158, cy + 24}, "cfg_pick_saves", "Change",
+-                    "Pick a custom GTA 6 saves folder.", C_CARD_SUB(), C_CARD_HOV(), T_PRIMARY, C_HAIRLINE(), 7.0f, f_small_);
+-        DrawPillBtn(g, hdc, {x + cw - 152, cy, x + cw - 82, cy + 24}, "cfg_reset_saves", "Auto",
+-                    "Reset save folder to auto-detect.", C_CARD_SUB(), C_CARD_HOV(), T_MUTED, C_HAIRLINE(), 7.0f, f_small_);
+-        DrawPillBtn(g, hdc, {x + cw - 76, cy, x + cw, cy + 24}, "open_saves", "Open",
+-                    "Open live GTA 6 saves folder in Explorer.", C_CARD_SUB(), C_CARD_HOV(), T_SECONDARY, C_HAIRLINE(), 7.0f, f_small_);
++        DrawPillBtn(g, hdc, {x + cw - 238, cy, x + cw - 158, cy + 24}, "cfg_pick_saves", "更改",
++                    "选择自定义 GTA 6 存档目录。", C_CARD_SUB(), C_CARD_HOV(), T_PRIMARY, C_HAIRLINE(), 7.0f, f_small_);
++        DrawPillBtn(g, hdc, {x + cw - 152, cy, x + cw - 82, cy + 24}, "cfg_reset_saves", "自动",
++                    "重置存档目录为自动检测。", C_CARD_SUB(), C_CARD_HOV(), T_MUTED, C_HAIRLINE(), 7.0f, f_small_);
++        DrawPillBtn(g, hdc, {x + cw - 76, cy, x + cw, cy + 24}, "open_saves", "打开",
++                    "在资源管理器中打开实时 GTA 6 存档目录。", C_CARD_SUB(), C_CARD_HOV(), T_SECONDARY, C_HAIRLINE(), 7.0f, f_small_);
+         cy += 30;
+ 
+         // Runner Dir row
+-        DrawTextUtf8(hdc, "Runner Folder", {x, cy, x + 110, cy + 24}, T_MUTED, f_small_);
+-        DrawTextUtf8(hdc, mgr_.RunnerDir().empty() ? "Auto-detected" : mgr_.RunnerDir().string(),
++        DrawTextUtf8(hdc, "运行器目录", {x, cy, x + 110, cy + 24}, T_MUTED, f_small_);
++        DrawTextUtf8(hdc, mgr_.RunnerDir().empty() ? "自动检测" : mgr_.RunnerDir().string(),
+                      {x + 112, cy, x + cw - 246, cy + 24}, T_PRIMARY, f_small_);
+-        DrawPillBtn(g, hdc, {x + cw - 238, cy, x + cw - 158, cy + 24}, "cfg_pick_runner", "Change",
+-                    "Pick your VODKA / LarpMoreBetter / VISE folder.", C_CARD_SUB(), C_CARD_HOV(), T_PRIMARY, C_HAIRLINE(), 7.0f, f_small_);
+-        DrawPillBtn(g, hdc, {x + cw - 152, cy, x + cw - 82, cy + 24}, "cfg_reset_runner", "Auto",
+-                    "Reset runner folder to auto-detect.", C_CARD_SUB(), C_CARD_HOV(), T_MUTED, C_HAIRLINE(), 7.0f, f_small_);
++        DrawPillBtn(g, hdc, {x + cw - 238, cy, x + cw - 158, cy + 24}, "cfg_pick_runner", "更改",
++                    "选择 VODKA / LarpMoreBetter / VISE 目录。", C_CARD_SUB(), C_CARD_HOV(), T_PRIMARY, C_HAIRLINE(), 7.0f, f_small_);
++        DrawPillBtn(g, hdc, {x + cw - 152, cy, x + cw - 82, cy + 24}, "cfg_reset_runner", "自动",
++                    "重置运行器目录为自动检测。", C_CARD_SUB(), C_CARD_HOV(), T_MUTED, C_HAIRLINE(), 7.0f, f_small_);
+         DrawPillBtn(g, hdc, {x + cw - 76, cy, x + cw, cy + 24}, "cfg_open_ini", "INI",
+-                    "Open folder containing GTA6SaveManager.ini.", C_CARD_SUB(), C_CARD_HOV(), T_SECONDARY, C_HAIRLINE(), 7.0f, f_small_);
++                    "打开包含 GTA6SaveManager.ini 的文件夹。", C_CARD_SUB(), C_CARD_HOV(), T_SECONDARY, C_HAIRLINE(), 7.0f, f_small_);
+         cy += 30;
+ 
+         // GTA 6 Game Dir row (for direct read-only official mission artwork from ttdb_ui.ttpf)
+         fs::path ttdbP = mgr_.TtdbUiPath();
+-        DrawTextUtf8(hdc, "GTA 6 Game Art", {x, cy, x + 110, cy + 24}, T_MUTED, f_small_);
+-        DrawTextUtf8(hdc, ttdbP.empty() ? "Not found — click Change to point at your GTA 6 game folder" : ("✓ Official ttdb_ui.ttpf (" + ttdbP.parent_path().parent_path().parent_path().parent_path().string() + ")"),
++        DrawTextUtf8(hdc, "GTA 6 游戏资源", {x, cy, x + 110, cy + 24}, T_MUTED, f_small_);
++        DrawTextUtf8(hdc, ttdbP.empty() ? "未找到 — 点击“更改”指向 GTA 6 游戏目录" : ("✓ 官方 ttdb_ui.ttpf (" + ttdbP.parent_path().parent_path().parent_path().parent_path().string() + ")"),
+                      {x + 112, cy, x + cw - 246, cy + 24}, ttdbP.empty() ? T_AMBER : T_GREEN, f_small_);
+-        DrawPillBtn(g, hdc, {x + cw - 238, cy, x + cw - 158, cy + 24}, "cfg_pick_game", "Change",
+-                    "Pick your GTA 6 install folder (reads official mission artwork from data/ttdb/ui/ttdb_ui.ttpf).",
++        DrawPillBtn(g, hdc, {x + cw - 238, cy, x + cw - 158, cy + 24}, "cfg_pick_game", "更改",
++                    "选择 GTA 6 安装目录（从 data/ttdb/ui/ttdb_ui.ttpf 读取官方任务插画）。",
+                     C_CARD_SUB(), C_CARD_HOV(), T_PRIMARY, C_HAIRLINE(), 7.0f, f_small_);
+-        DrawPillBtn(g, hdc, {x + cw - 152, cy, x + cw - 82, cy + 24}, "cfg_reset_game", "Auto",
+-                    "Auto-detect GTA 6 install folder for official mission artwork.", C_CARD_SUB(), C_CARD_HOV(), T_MUTED, C_HAIRLINE(), 7.0f, f_small_);
+-        DrawPillBtn(g, hdc, {x + cw - 76, cy, x + cw, cy + 24}, "open_art", "Cache",
+-                    "Open cached official & custom mission artwork folder.", C_CARD_SUB(), C_CARD_HOV(), T_ACCENT, C_HAIRLINE(), 7.0f, f_small_);
++        DrawPillBtn(g, hdc, {x + cw - 152, cy, x + cw - 82, cy + 24}, "cfg_reset_game", "自动",
++                    "自动检测 GTA 6 安装目录以获取官方任务插画。", C_CARD_SUB(), C_CARD_HOV(), T_MUTED, C_HAIRLINE(), 7.0f, f_small_);
++        DrawPillBtn(g, hdc, {x + cw - 76, cy, x + cw, cy + 24}, "open_art", "缓存",
++                    "打开已缓存的官方与自定义任务插画目录。", C_CARD_SUB(), C_CARD_HOV(), T_ACCENT, C_HAIRLINE(), 7.0f, f_small_);
+         cy += 32;
+ 
+-        DrawTextUtf8(hdc, "Official mission art is read directly from your local ttdb_ui.ttpf (zero game assets bundled) and cached in mission_art.",
++        DrawTextUtf8(hdc, "官方任务插画直接读取自本地 ttdb_ui.ttpf（不捆绑任何游戏资源），并缓存到 mission_art。",
+                      {x, cy, x + cw, cy + 18}, T_MUTED, f_small_);
+ 
+         // Card 2: Hotkeys & Toast Notifications (142px)
+@@ -1589,18 +1589,18 @@
+         RECT c2{area.left, y, area.right, y + 142};
+         mission_art::FillRoundedRect(g, c2, 12.0f, C_CARD(), C_HAIRLINE());
+         int hy = c2.top + 10;
+-        DrawTextUtf8(hdc, "Hotkeys & Notifications", {x, hy, x + 260, hy + 20}, T_PRIMARY, f_head_);
+-        DrawTextUtf8(hdc, "Tip: Switch from F2 if your runner uses F2 for cursor lock",
++        DrawTextUtf8(hdc, "热键与通知", {x, hy, x + 260, hy + 20}, T_PRIMARY, f_head_);
++        DrawTextUtf8(hdc, "提示：如果运行器用 F2 锁定光标，请更换菜单热键",
+                      {x + 260, hy, x + cw, hy + 20}, T_MUTED, f_small_, DT_RIGHT | DT_VCENTER | DT_SINGLELINE);
+         hy += 24;
+ 
+-        DrawTextUtf8(hdc, "Open Menu", {x, hy, x + 110, hy + 26}, T_SECONDARY, f_small_);
++        DrawTextUtf8(hdc, "打开菜单", {x, hy, x + 110, hy + 26}, T_SECONDARY, f_small_);
+         const char* toggle_opts[] = {"F2", "F4", "F5", "F6", "F7", "F11", "Insert", "Home", "End"};
+         int tx = x + 114;
+         for (const char* k : toggle_opts) {
+             bool act = (savemgr::ToUpperAscii(st.toggle_hotkey) == savemgr::ToUpperAscii(k));
+             DrawPillBtn(g, hdc, {tx, hy, tx + 62, hy + 26}, std::string("hk_t_") + k, k,
+-                        std::string("Set menu hotkey to ") + k,
++                        std::string("设置菜单热键为 ") + k,
+                         act ? C_ACCENT_BG() : C_CARD_SUB(), act ? C_ACCENT_BG() : C_CARD_HOV(),
+                         act ? T_ACCENT : T_SECONDARY,
+                         act ? Gdiplus::Color(110, 56, 189, 248) : C_HAIRLINE(), 7.0f, f_small_);
+@@ -1608,7 +1608,7 @@
+         }
+         hy += 34;
+ 
+-        DrawTextUtf8(hdc, "Autosave", {x, hy, x + 110, hy + 26}, T_SECONDARY, f_small_);
++        DrawTextUtf8(hdc, "自动存档", {x, hy, x + 110, hy + 26}, T_SECONDARY, f_small_);
+         const char* auto_opts[] = {"F8", "F6", "F7", "F11", "Pause", "ScrollLock", "Unbound"};
+         int ax = x + 114;
+         for (const char* k : auto_opts) {
+@@ -1616,9 +1616,9 @@
+             bool act = is_unb ? savemgr::IsUnboundHotkey(auto_hk)
+                               : (savemgr::ToUpperAscii(auto_hk) == savemgr::ToUpperAscii(k));
+             int bw = (std::string(k).size() > 7) ? 84 : (is_unb ? 76 : 62);
+-            std::string tip = is_unb ? "Disable the autosave toggle hotkey (use the menu toggle instead)."
+-                                     : (std::string("Set silent autosave toggle key to ") + k);
+-            DrawPillBtn(g, hdc, {ax, hy, ax + bw, hy + 26}, std::string("hk_a_") + k, k, tip,
++            std::string tip = is_unb ? "禁用自动存档切换热键（改用菜单内的开关）。"
++                                     : (std::string("设置静默自动存档切换热键为 ") + k);
++            DrawPillBtn(g, hdc, {ax, hy, ax + bw, hy + 26}, std::string("hk_a_") + k, is_unb ? "未绑定" : k, tip,
+                         act ? (is_unb ? Gdiplus::Color(46, 245, 158, 11) : C_ACCENT_BG()) : C_CARD_SUB(),
+                         act ? (is_unb ? Gdiplus::Color(46, 245, 158, 11) : C_ACCENT_BG()) : C_CARD_HOV(),
+                         act ? (is_unb ? T_AMBER : T_ACCENT) : T_SECONDARY,
+@@ -1629,7 +1629,7 @@
+         hy += 34;
+ 
+         // Toast Alerts row (Off / Errors / Warnings / Info)
+-        DrawTextUtf8(hdc, "Toast Alerts", {x, hy, x + 110, hy + 26}, T_SECONDARY, f_small_);
++        DrawTextUtf8(hdc, "弹窗提醒", {x, hy, x + 110, hy + 26}, T_SECONDARY, f_small_);
+         struct ToastOpt {
+             savemgr::ToastLevel lvl;
+             const char* id;
+@@ -1641,17 +1641,17 @@
+             COLORREF act_fg;
+         };
+         ToastOpt topts[] = {
+-            {savemgr::ToastLevel::Off, "toast_off", "Off", 64,
+-             "Hide all popup toast notifications.",
++            {savemgr::ToastLevel::Off, "toast_off", "关闭", 64,
++             "隐藏所有弹窗提醒。",
+              Gdiplus::Color(60, 100, 116, 139), Gdiplus::Color(150, 148, 163, 184), T_PRIMARY},
+-            {savemgr::ToastLevel::Error, "toast_errors", "Errors", 72,
+-             "Show popup toasts only for critical errors (failed saves/loads).",
++            {savemgr::ToastLevel::Error, "toast_errors", "仅错误", 72,
++             "仅对严重错误（保存/加载失败）显示弹窗。",
+              Gdiplus::Color(48, 239, 68, 68), Gdiplus::Color(155, 239, 68, 68), T_RED},
+-            {savemgr::ToastLevel::Warning, "toast_warnings", "Warnings", 84,
+-             "Show popup toasts for warnings (skipped/fallback saves) and errors.",
++            {savemgr::ToastLevel::Warning, "toast_warnings", "警告", 84,
++             "对警告（跳过/回退保存）和错误显示弹窗。",
+              Gdiplus::Color(48, 245, 158, 11), Gdiplus::Color(155, 245, 158, 11), T_AMBER},
+-            {savemgr::ToastLevel::Info, "toast_info", "Info", 64,
+-             "Show all popup toasts: save confirmations, warnings, and errors.",
++            {savemgr::ToastLevel::Info, "toast_info", "全部", 64,
++             "显示所有弹窗：保存确认、警告和错误。",
+              Gdiplus::Color(44, 34, 197, 94), Gdiplus::Color(155, 34, 197, 94), T_GREEN},
+         };
+         int ntx = x + 114;
+@@ -1663,10 +1663,10 @@
+                         act ? t.act_bdr : C_HAIRLINE(), 7.0f, f_small_);
+             ntx += t.w + 6;
+         }
+-        const char* toast_desc = "All alerts shown (saves, warnings, and errors)";
+-        if (st.toast_level == savemgr::ToastLevel::Off) toast_desc = "All popup toast alerts disabled";
+-        else if (st.toast_level == savemgr::ToastLevel::Error) toast_desc = "Only critical error alerts shown";
+-        else if (st.toast_level == savemgr::ToastLevel::Warning) toast_desc = "Warnings (skips/fallbacks) and errors shown";
++        const char* toast_desc = "显示所有提醒（保存、警告与错误）";
++        if (st.toast_level == savemgr::ToastLevel::Off) toast_desc = "所有弹窗提醒已禁用";
++        else if (st.toast_level == savemgr::ToastLevel::Error) toast_desc = "仅显示严重错误提醒";
++        else if (st.toast_level == savemgr::ToastLevel::Warning) toast_desc = "显示警告（跳过/回退）与错误";
+         DrawTextUtf8(hdc, toast_desc, {ntx + 10, hy, x + cw, hy + 26}, T_MUTED, f_small_);
+ 
+         // Card 3: Granular Storage Limits, Maintenance & Artwork (244px)
+@@ -1675,10 +1675,10 @@
+         mission_art::FillRoundedRect(g, c3, 12.0f, C_CARD(), C_HAIRLINE());
+         int my = c3.top + 10;
+         uint64_t usage = savemgr::DirSizeBytes(mgr_.ArchivesDir()) + savemgr::DirSizeBytes(mgr_.ThumbnailsDir());
+-        DrawTextUtf8(hdc, "Storage Limits, Maintenance & Artwork", {x, my, x + 360, my + 20}, T_PRIMARY, f_head_);
+-        DrawTextUtf8(hdc, std::to_string(counts.total_active) + " saves (" +
+-                          std::to_string(counts.protected_cnt) + " ★ protected)  •  " +
+-                          savemgr::FormatBytes(usage) + " on disk",
++        DrawTextUtf8(hdc, "存储上限、维护与插画", {x, my, x + 360, my + 20}, T_PRIMARY, f_head_);
++        DrawTextUtf8(hdc, std::to_string(counts.total_active) + " 个存档（" +
++                          std::to_string(counts.protected_cnt) + " ★ 已保护）  •  " +
++                          savemgr::FormatBytes(usage) + " 磁盘占用",
+                      {x + 360, my, x + cw, my + 20}, T_MUTED, f_small_, DT_RIGHT | DT_VCENTER | DT_SINGLELINE);
+         my += 26;
+ 
+@@ -1690,11 +1690,11 @@
+             for (int i = 0; i < n_opts; ++i) {
+                 int mc = opts[i];
+                 bool act = (current_cap == mc);
+-                std::string lbl = (mc == 0) ? "Unlimited" : std::to_string(mc);
++                std::string lbl = (mc == 0) ? "不限" : std::to_string(mc);
+                 std::string tip = (mc == 0)
+-                                      ? (std::string("No limit on unlocked ") + kind_name + ".")
+-                                      : ("Keep at most " + std::to_string(mc) + " unlocked " + kind_name +
+-                                         "; oldest & screenshots auto-delete (★ Favorites always safe).");
++                                      ? (std::string("不限制未锁定的 ") + kind_name + " 数量。")
++                                      : ("最多保留 " + std::to_string(mc) + " 个未锁定的 " + kind_name +
++                                         "；最旧的存档及截图会自动删除（★ 收藏始终安全）。");
+                 int bw = (mc == 0) ? 78 : 58;
+                 DrawPillBtn(g, hdc, {mx, my, mx + bw, my + 26}, std::string(id_prefix) + std::to_string(mc), lbl, tip,
+                             act ? C_ACCENT_BG() : C_CARD_SUB(), act ? C_ACCENT_BG() : C_CARD_HOV(),
+@@ -1703,8 +1703,8 @@
+                 mx += bw + 5;
+             }
+             std::string status_txt = std::to_string(current_cnt) + " / " +
+-                                     (current_cap == 0 ? "Unlimited" : std::to_string(current_cap)) +
+-                                     " unlocked" + (extra_note ? extra_note : "");
++                                     (current_cap == 0 ? "不限" : std::to_string(current_cap)) +
++                                     " 个未锁定" + (extra_note ? extra_note : "");
+             DrawTextUtf8(hdc, status_txt, {mx + 10, my, x + cw, my + 26}, T_MUTED, f_small_);
+             my += 32;
+         };
+@@ -1713,30 +1713,30 @@
+         const int manual_lim_opts[] = {5, 10, 25, 50, 100, 0};
+         const int total_lim_opts[]  = {10, 25, 50, 100, 200, 0};
+ 
+-        draw_limit_row("GTA 6 Autosaves", "gcap_", "GTA 6 built-in autosaves",
++        draw_limit_row("GTA 6 自动存档", "gcap_", "GTA 6 内置自动存档",
+                        st.gta_autosave_cap, counts.gta_auto, auto_lim_opts, 6, "");
+-        draw_limit_row("Mod Autosaves", "macap_", "Mod silent autosaves",
++        draw_limit_row("模组自动存档", "macap_", "模组静默自动存档",
+                        st.mod_autosave_cap, counts.mod_auto, auto_lim_opts, 6, "");
+-        draw_limit_row("Manual Saves", "mancap_", "manual saves (excludes Pre-Swap)",
+-                       st.manual_save_cap, counts.manual, manual_lim_opts, 6, "  •  Pre-Swap kept for Undo");
+-        draw_limit_row("Combined Total", "tcap_", "combined saves across all types",
+-                       st.max_total_saves, counts.total_unlocked, total_lim_opts, 6, "  •  ★ Favorites always safe");
++        draw_limit_row("手动存档", "mancap_", "手动存档（不含换档前备份）",
++                       st.manual_save_cap, counts.manual, manual_lim_opts, 6, "  •  保留换档前备份用于撤销");
++        draw_limit_row("总计上限", "tcap_", "所有类型合计存档",
++                       st.max_total_saves, counts.total_unlocked, total_lim_opts, 6, "  •  ★ 收藏始终安全");
+ 
+         my += 6;
+ 
+-        DrawPillBtn(g, hdc, {x, my, x + 156, my + 32}, "hlth_verify", "Verify All Saves",
+-                    "Re-verify SHA-256 checksums across all archived saves.", C_CARD_SUB(), C_CARD_HOV(), T_PRIMARY, C_HAIRLINE(), 8.0f, f_small_);
+-        DrawPillBtn(g, hdc, {x + 164, my, x + 314, my + 32}, "hlth_dedup", "Clean Duplicates",
+-                    "Move identical unlocked duplicates to Deleted Saves (never touches Favorites).", C_CARD_SUB(), C_CARD_HOV(), T_AMBER, C_HAIRLINE(), 8.0f, f_small_);
+-        DrawPillBtn(g, hdc, {x + 322, my, x + 468, my + 32}, "hlth_reparse", "Refresh Save Info",
+-                    "Re-read mission, money, location, and vehicle info across all saves.", C_CARD_SUB(), C_CARD_HOV(), T_SECONDARY, C_HAIRLINE(), 8.0f, f_small_);
+-        DrawPillBtn(g, hdc, {x + 476, my, x + 618, my + 32}, "open_arch", "Open Archives",
+-                    "Open your archived saves folder in Windows Explorer.", C_CARD_SUB(), C_CARD_HOV(), T_SECONDARY, C_HAIRLINE(), 8.0f, f_small_);
+-        DrawPillBtn(g, hdc, {x + 626, my, x + 780, my + 32}, "open_art", "Mission Art Folder",
+-                    "Open mission_art folder to view captured mission images or drop custom JPG/PNG art.", C_CARD_SUB(), C_CARD_HOV(), T_ACCENT, C_HAIRLINE(), 8.0f, f_small_);
++        DrawPillBtn(g, hdc, {x, my, x + 156, my + 32}, "hlth_verify", "校验全部存档",
++                    "重新校验所有已归档存档的 SHA-256 校验和。", C_CARD_SUB(), C_CARD_HOV(), T_PRIMARY, C_HAIRLINE(), 8.0f, f_small_);
++        DrawPillBtn(g, hdc, {x + 164, my, x + 314, my + 32}, "hlth_dedup", "清理重复项",
++                    "将完全相同的未锁定重复存档移至已删除（绝不动收藏）。", C_CARD_SUB(), C_CARD_HOV(), T_AMBER, C_HAIRLINE(), 8.0f, f_small_);
++        DrawPillBtn(g, hdc, {x + 322, my, x + 468, my + 32}, "hlth_reparse", "刷新存档信息",
++                    "重新读取所有存档的任务、金钱、地点与车辆信息。", C_CARD_SUB(), C_CARD_HOV(), T_SECONDARY, C_HAIRLINE(), 8.0f, f_small_);
++        DrawPillBtn(g, hdc, {x + 476, my, x + 618, my + 32}, "open_arch", "打开归档目录",
++                    "在资源管理器中打开归档存档目录。", C_CARD_SUB(), C_CARD_HOV(), T_SECONDARY, C_HAIRLINE(), 8.0f, f_small_);
++        DrawPillBtn(g, hdc, {x + 626, my, x + 780, my + 32}, "open_art", "任务插画目录",
++                    "打开 mission_art 文件夹查看捕获的任务图片或放入自定义 JPG/PNG。", C_CARD_SUB(), C_CARD_HOV(), T_ACCENT, C_HAIRLINE(), 8.0f, f_small_);
+ 
+         my += 42;
+-        DrawTextUtf8(hdc, "GTA 6 Enhanced Save Manager v4.3.0  •  Native C++20 Single-File .ASI  •  MIT Open Source  •  github.com/Observe-1/gta6-auto-n-save-manager",
++        DrawTextUtf8(hdc, "GTA 6 增强存档管理器 v4.3.0  •  原生 C++20 单文件 .ASI  •  MIT 开源  •  github.com/Observe-1/gta6-auto-n-save-manager",
+                      {x, my, x + cw, my + 20}, T_MUTED, f_small_);
+     }
+ 
+@@ -1761,7 +1761,7 @@
+                         fs::copy_file(src, dst, fs::copy_options::overwrite_existing, ec);
+                         if (!ec) {
+                             img_cache_.Clear();
+-                            status_banner_ = "Saved mission artwork for \"" + rec.display_name + "\".";
++                            status_banner_ = "已为“" + rec.display_name + "”保存任务插画。";
+                         }
+                     }
+                 }
+@@ -1782,58 +1782,58 @@
+         else if (id == "close_lightbox") { expanded_art_ = ExpandedArt::None; }
+         else if (id == "lightbox_noop") { return; }
+         else if (id == "cfg_pick_game") {
+-            std::string picked = BrowseForFolder(hwnd_, L"Select your GTA 6 install folder (containing game\\data\\ttdb\\ui\\ttdb_ui.ttpf)");
++            std::string picked = BrowseForFolder(hwnd_, L"选择 GTA 6 安装目录（包含 game\\data\\ttdb\\ui\\ttdb_ui.ttpf）");
+             if (!picked.empty()) {
+                 mgr_.SetCustomGameDir(picked);
+                 img_cache_.Clear();
+                 status_banner_ = mgr_.HasOfficialArtStore()
+-                                     ? "Official GTA 6 mission artwork enabled (ttdb_ui.ttpf found!)."
+-                                     : "ttdb_ui.ttpf not found in that folder.";
++                                     ? "官方 GTA 6 任务插画已启用（找到 ttdb_ui.ttpf！）"
++                                     : "该目录中未找到 ttdb_ui.ttpf。";
+             }
+         } else if (id == "cfg_reset_game") {
+             mgr_.SetCustomGameDir("");
+             img_cache_.Clear();
+             status_banner_ = mgr_.HasOfficialArtStore()
+-                                 ? "Auto-detected official GTA 6 mission artwork (ttdb_ui.ttpf)."
+-                                 : "GTA 6 game folder not auto-detected.";
++                                 ? "已自动检测到官方 GTA 6 任务插画 (ttdb_ui.ttpf)。"
++                                 : "未自动检测到 GTA 6 游戏目录。";
+         }
+         else if (id == "cfg_pick_saves") {
+-            std::string picked = BrowseForFolder(hwnd_, L"Select your GTA 6 saves folder");
++            std::string picked = BrowseForFolder(hwnd_, L"选择 GTA 6 存档目录");
+             if (!picked.empty()) {
+                 mgr_.SetCustomSaveRoot(picked);
+-                status_banner_ = "Save folder updated.";
++                status_banner_ = "存档目录已更新。";
+                 RefreshData();
+             }
+         } else if (id == "cfg_reset_saves") {
+             mgr_.SetCustomSaveRoot("");
+-            status_banner_ = "Save folder reset to auto-detect (" + mgr_.SaveRootSource() + ").";
++            status_banner_ = "存档目录已重置为自动检测（" + mgr_.SaveRootSource() + "）。";
+             RefreshData();
+         } else if (id == "cfg_pick_runner") {
+-            std::string picked = BrowseForFolder(hwnd_, L"Select your runner / VISE folder");
++            std::string picked = BrowseForFolder(hwnd_, L"选择运行器 / VISE 目录");
+             if (!picked.empty()) {
+                 mgr_.SetCustomRunnerDir(picked);
+-                status_banner_ = "Runner folder updated.";
++                status_banner_ = "运行器目录已更新。";
+             }
+         } else if (id == "cfg_reset_runner") {
+             mgr_.SetCustomRunnerDir("");
+-            status_banner_ = "Runner folder reset to auto-detect (" + mgr_.RunnerName() + ").";
++            status_banner_ = "运行器目录已重置为自动检测（" + mgr_.RunnerName() + "）。";
+         } else if (id == "cfg_open_ini") {
+             mgr_.WriteIniConfig();
+             savemgr::SaveManager::OpenInExplorer(mgr_.IniConfigPath().parent_path());
+         } else if (id.rfind("hk_t_", 0) == 0) {
+             std::string k = id.substr(5);
+             mgr_.SetHotkeys(k, "");
+-            status_banner_ = "Open Menu hotkey set to " + k + ".";
++            status_banner_ = "菜单热键已设置为 " + k + "。";
+         } else if (id.rfind("hk_a_", 0) == 0) {
+             std::string k = id.substr(5);
+             mgr_.SetHotkeys("", k);
+             status_banner_ = savemgr::IsUnboundHotkey(k)
+-                                 ? "Autosave hotkey unbound."
+-                                 : ("Silent Autosave hotkey set to " + k + ".");
++                                 ? "自动存档热键已解绑。"
++                                 : ("静默自动存档热键已设置为 " + k + "。");
+         } else if (id.rfind("toast_", 0) == 0) {
+             savemgr::ToastLevel lvl = savemgr::ParseToastLevel(id.substr(6), savemgr::ToastLevel::Info);
+             mgr_.SetToastLevel(lvl);
+-            status_banner_ = "Toast notifications set to " + savemgr::ToastLevelLabel(lvl) + ".";
++            status_banner_ = "弹窗提醒已设置为 " + savemgr::ToastLevelLabel(lvl) + "。";
+         } else if (id.rfind("flt_", 0) == 0) {
+             filter_ = id.substr(4);
+             scroll_offset_ = 0;
+@@ -1842,79 +1842,79 @@
+             expanded_art_ = ExpandedArt::None;
+         } else if (id == "sync_now") {
+             int n = mgr_.SyncLiveSaves(false);
+-            status_banner_ = n > 0 ? ("Synced " + std::to_string(n) + " new save(s).") : "All saves are up to date.";
++            status_banner_ = n > 0 ? ("已同步 " + std::to_string(n) + " 个新存档。") : "所有存档均为最新。";
+             RefreshData();
+         } else if (id == "snapshot") {
+             int synced = mgr_.SyncLiveSaves(false);
+             if (mgr_.IsViseInstalled()) {
+                 mgr_.TriggerSilentAutosaveNow(true, true);
+                 status_banner_ = synced > 0
+-                                     ? ("Synced " + std::to_string(synced) + " save(s) + requested fresh save via VISE (falls back to live snapshot if busy).")
+-                                     : "Requested fresh save via VISE (appears in menu automatically; falls back to live snapshot if paused/cooldown).";
++                                     ? ("已同步 " + std::to_string(synced) + " 个存档，并通过 VISE 请求新存档（忙时回退为实时快照）。")
++                                     : "已通过 VISE 请求新存档（会自动出现在菜单中；暂停/冷却时回退为实时快照）。";
+             } else {
+-                int n = synced > 0 ? synced : mgr_.SyncLiveSaves(true, "Manual Snapshot");
+-                status_banner_ = n > 0 ? "Snapshot saved & verified." : "No live save found to snapshot.";
++                int n = synced > 0 ? synced : mgr_.SyncLiveSaves(true, "手动快照");
++                status_banner_ = n > 0 ? "快照已保存并校验。" : "未找到可制作快照的实时存档。";
+             }
+             RefreshData();
+         } else if (id == "toggle_auto") {
+             auto s = mgr_.GetSettings();
+             mgr_.SetAutosaveEnabled(!s.autosave_enabled);
+-            status_banner_ = s.autosave_enabled ? "Silent Autosave paused." : "Silent Autosave enabled.";
++            status_banner_ = s.autosave_enabled ? "静默自动存档已暂停。" : "静默自动存档已开启。";
+         } else if (id == "auto_now") {
+             mgr_.TriggerSilentAutosaveNow(false, true);
+             status_banner_ = mgr_.IsViseInstalled()
+-                                 ? "Requested silent autosave via VISE (GTA 6 may skip if paused, mid-mission, or within ~2m of last autosave)."
+-                                 : "Silent background snapshot archived.";
++                                 ? "已通过 VISE 请求静默自动存档（暂停、任务中或距上次自动存档约 2 分钟内，GTA 6 可能跳过）。"
++                                 : "静默后台快照已归档。";
+             RefreshData();
+         } else if (id.rfind("int_adj_", 0) == 0) {
+             int delta = std::atoi(id.c_str() + 8);
+             int cur = mgr_.GetSettings().autosave_interval_min;
+             int next = std::clamp(cur + delta, 1, savemgr::kMaxAutosaveIntervalMin);
+             mgr_.SetAutosaveInterval(next);
+-            status_banner_ = "Autosave interval set to " + savemgr::FormatIntervalLabel(next) + ".";
++            status_banner_ = "自动存档间隔已设置为 " + savemgr::FormatIntervalLabel(next) + "。";
+         } else if (id.rfind("int_", 0) == 0) {
+             int mins = std::atoi(id.c_str() + 4);
+             mgr_.SetAutosaveInterval(mins);
+-            status_banner_ = "Autosave interval set to " + savemgr::FormatIntervalLabel(mins) + ".";
++            status_banner_ = "自动存档间隔已设置为 " + savemgr::FormatIntervalLabel(mins) + "。";
+         } else if (id.rfind("gcap_", 0) == 0) {
+             int cap = std::atoi(id.c_str() + 5);
+             int pruned = mgr_.SetGtaAutosaveCap(cap);
+             status_banner_ = (cap == 0)
+-                                 ? "GTA 6 Autosave limit set to Unlimited."
+-                                 : ("Keeping last " + std::to_string(cap) + " GTA 6 autosaves" +
+-                                    (pruned > 0 ? (" (" + std::to_string(pruned) + " old save(s) & screenshots removed).") : "."));
++                                 ? "GTA 6 自动存档上限已设为不限。"
++                                 : ("仅保留最新 " + std::to_string(cap) + " 个 GTA 6 自动存档" +
++                                    (pruned > 0 ? ("（" + std::to_string(pruned) + " 个旧存档及截图已移除）。") : "。"));
+             img_cache_.Clear();
+             RefreshData();
+         } else if (id.rfind("macap_", 0) == 0) {
+             int cap = std::atoi(id.c_str() + 6);
+             int pruned = mgr_.SetModAutosaveCap(cap);
+             status_banner_ = (cap == 0)
+-                                 ? "Mod Autosave limit set to Unlimited."
+-                                 : ("Keeping last " + std::to_string(cap) + " Mod autosaves" +
+-                                    (pruned > 0 ? (" (" + std::to_string(pruned) + " old save(s) & screenshots removed).") : "."));
++                                 ? "模组自动存档上限已设为不限。"
++                                 : ("仅保留最新 " + std::to_string(cap) + " 个模组自动存档" +
++                                    (pruned > 0 ? ("（" + std::to_string(pruned) + " 个旧存档及截图已移除）。") : "。"));
+             img_cache_.Clear();
+             RefreshData();
+         } else if (id.rfind("mancap_", 0) == 0) {
+             int cap = std::atoi(id.c_str() + 7);
+             int pruned = mgr_.SetManualSaveCap(cap);
+             status_banner_ = (cap == 0)
+-                                 ? "Manual save limit set to Unlimited."
+-                                 : ("Keeping last " + std::to_string(cap) + " manual saves" +
+-                                    (pruned > 0 ? (" (" + std::to_string(pruned) + " old save(s) & screenshots removed).") : "."));
++                                 ? "手动存档上限已设为不限。"
++                                 : ("仅保留最新 " + std::to_string(cap) + " 个手动存档" +
++                                    (pruned > 0 ? ("（" + std::to_string(pruned) + " 个旧存档及截图已移除）。") : "。"));
+             img_cache_.Clear();
+             RefreshData();
+         } else if (id.rfind("tcap_", 0) == 0) {
+             int cap = std::atoi(id.c_str() + 5);
+             int pruned = mgr_.SetMaxTotalSaves(cap);
+             status_banner_ = (cap == 0)
+-                                 ? "Combined save limit set to Unlimited."
+-                                 : ("Keeping max " + std::to_string(cap) + " unlocked saves combined" +
+-                                    (pruned > 0 ? (" (" + std::to_string(pruned) + " old save(s) & screenshots removed).") : "."));
++                                 ? "总存档上限已设为不限。"
++                                 : ("最多保留 " + std::to_string(cap) + " 个未锁定存档（合计）" +
++                                    (pruned > 0 ? ("（" + std::to_string(pruned) + " 个旧存档及截图已移除）。") : "。"));
+             img_cache_.Clear();
+             RefreshData();
+         } else if (id == "empty_bin") {
+             int removed = mgr_.EmptyRestoreBin();
+-            status_banner_ = "Permanently deleted " + std::to_string(removed) + " save(s) & their screenshots.";
++            status_banner_ = "已永久删除 " + std::to_string(removed) + " 个存档及其截图。";
+             img_cache_.Clear();
+             RefreshData();
+         } else if (id == "load_sel" && !selected_id_.empty()) {
+@@ -1935,7 +1935,7 @@
+         } else if (id == "del_sel" && !selected_id_.empty()) {
+             std::string err;
+             if (mgr_.SoftDelete(selected_id_, err)) {
+-                status_banner_ = "Moved to History -> Deleted Saves.";
++                status_banner_ = "已移至“历史”->“已删除存档”。";
+                 selected_id_.clear();
+                 RefreshData();
+             } else {
+@@ -1943,7 +1943,7 @@
+             }
+         } else if (id.rfind("rest_", 0) == 0) {
+             mgr_.RestoreFromBin(id.substr(5));
+-            status_banner_ = "Save restored to your Saves list.";
++            status_banner_ = "存档已恢复到存档列表。";
+             RefreshData();
+         } else if (id == "hlth_verify") {
+             status_banner_ = mgr_.VerifyAllArchives();
+diff --git a/native_asi/save_manager.h b/native_asi/save_manager.h
+--- a/native_asi/save_manager.h
++++ b/native_asi/save_manager.h
+@@ -286,10 +286,10 @@
+ 
+ inline std::string ToastLevelLabel(ToastLevel lvl) {
+     switch (lvl) {
+-        case ToastLevel::Off:     return "Off";
+-        case ToastLevel::Error:   return "Errors";
+-        case ToastLevel::Warning: return "Warnings";
+-        default:                  return "Info";
++        case ToastLevel::Off:     return "关闭";
++        case ToastLevel::Error:   return "仅错误";
++        case ToastLevel::Warning: return "警告";
++        default:                  return "全部";
+     }
+ }
+ 
+@@ -525,7 +525,7 @@
+     }
+     std::string SaveRootSource() const {
+         std::lock_guard<std::mutex> lk(mtx_);
+-        if (!settings_.custom_save_root.empty() && !custom_save_bypassed_) return "Custom (Saved Setting)";
++        if (!settings_.custom_save_root.empty() && !custom_save_bypassed_) return "自定义（已保存设置）";
+         return save_root_source_;
+     }
+     std::string GetToggleHotkey() const {
+@@ -1038,7 +1038,7 @@
+         for (auto& r : records_) {
+             if (r.id == id) {
+                 if (r.is_locked || r.is_favorite) {
+-                    err = "Save is locked/favorited. Unlock it first before deleting.";
++                    err = "存档已锁定或收藏，请先取消保护再删除。";
+                     return false;
+                 }
+                 r.is_deleted = true;
+@@ -1055,7 +1055,7 @@
+                 return true;
+             }
+         }
+-        err = "Save not found.";
++        err = "未找到存档。";
+         return false;
+     }
+ 
+@@ -1083,25 +1083,25 @@
+     bool LoadIntoGame(const std::string& id, std::string& out_msg, bool record_undo = true) {
+         SaveRecord rec;
+         if (!GetRecordById(id, rec) || rec.is_deleted) {
+-            out_msg = "Archived save not found.";
++            out_msg = "未找到已归档存档。";
+             return false;
+         }
+         fs::path arch_path = archives_dir_ / rec.archive_rel;
+         std::error_code ec;
+         if (!fs::is_directory(arch_path, ec)) {
+-            out_msg = "Archived folder is missing on disk.";
++            out_msg = "归档目录在磁盘上缺失。";
+             return false;
+         }
+         // Verify SHA-256 before writing a single byte to live saves!
+         std::string actual_sha = asav::Sha256Path(arch_path);
+         if (!rec.sha256.empty() && actual_sha != rec.sha256) {
+-            out_msg = "Blocked: SHA-256 mismatch! Archive may be corrupted.";
++            out_msg = "已阻止：SHA-256 校验不一致！归档可能已损坏。";
+             return false;
+         }
+ 
+         fs::path root = SaveRoot();
+         if (root.empty() || !fs::is_directory(root, ec)) {
+-            out_msg = "Live GTA 6 save directory not found.";
++            out_msg = "未找到 GTA 6 实时存档目录。";
+             return false;
+         }
+ 
+@@ -1117,7 +1117,7 @@
+             }
+         }
+         if (!target) {
+-            out_msg = "No live GTA 6 story save slot found to swap into.";
++            out_msg = "未找到可替换的 GTA 6 剧情模式实时存档槽位。";
+             return false;
+         }
+ 
+@@ -1141,7 +1141,7 @@
+             fs::copy_file(e.path(), staging / rel, fs::copy_options::overwrite_existing, ec);
+             if (ec) {
+                 fs::remove_all(staging, ec);
+-                out_msg = "Copy failed during staging: " + ec.message();
++                out_msg = "暂存复制失败：" + ec.message();
+                 return false;
+             }
+         }
+@@ -1149,7 +1149,7 @@
+         // Verify staged copy matches archive SHA-256
+         if (asav::Sha256Path(staging) != actual_sha) {
+             fs::remove_all(staging, ec);
+-            out_msg = "Staged checksum verification failed — live saves untouched.";
++            out_msg = "暂存校验失败 —— 实时存档未被改动。";
+             return false;
+         }
+ 
+@@ -1157,7 +1157,7 @@
+         fs::rename(staging, final_v, ec);
+         if (ec) {
+             fs::remove_all(staging, ec);
+-            out_msg = "Atomic swap rename failed: " + ec.message();
++            out_msg = "原子替换重命名失败：" + ec.message();
+             return false;
+         }
+ 
+@@ -1167,9 +1167,9 @@
+             SaveLibraryLocked();
+         }
+ 
+-        out_msg = "Loaded " + rec.slot_label() + " (" + rec.display_name + ") into " +
++        out_msg = "已加载 " + rec.slot_label() + "（" + rec.display_name + "）到 " +
+                   target->sarc_name + "/v" + std::to_string(next_v) +
+-                  ". Load this slot from GTA 6 pause menu!";
++                  "。请在 GTA 6 暂停菜单中加载此槽位！";
+         Log(out_msg);
+         return true;
+     }
+@@ -1181,7 +1181,7 @@
+             undo_id = settings_.last_pre_swap_backup_id;
+         }
+         if (undo_id.empty()) {
+-            out_msg = "No recent swap to undo.";
++            out_msg = "没有可撤销的最近替换。";
+             return false;
+         }
+         bool ok = LoadIntoGame(undo_id, out_msg, false);
+@@ -1189,7 +1189,7 @@
+             std::lock_guard<std::mutex> lk(mtx_);
+             settings_.last_pre_swap_backup_id.clear();
+             SaveLibraryLocked();
+-            out_msg = "Undo complete! Restored your pre-swap save state.";
++            out_msg = "撤销完成！已恢复替换前的存档状态。";
+         }
+         return ok;
+     }
+@@ -1223,7 +1223,7 @@
+         }
+         SaveLibraryLocked();
+         char buf[160];
+-        std::snprintf(buf, sizeof(buf), "Verified %d OK | %d Mismatch | %d Missing", ok_cnt, bad_cnt, miss_cnt);
++        std::snprintf(buf, sizeof(buf), "校验完成：%d 正常 | %d 不一致 | %d 缺失", ok_cnt, bad_cnt, miss_cnt);
+         return buf;
+     }
+ 
+@@ -1269,7 +1269,7 @@
+             SaveLibraryLocked();
+         }
+         char buf[160];
+-        std::snprintf(buf, sizeof(buf), "Moved %d duplicate(s) to Restore Bin (%s freed)",
++        std::snprintf(buf, sizeof(buf), "已将 %d 个重复存档移至回收站（释放 %s）",
+                       removed, FormatBytes(freed).c_str());
+         return buf;
+     }
+@@ -1287,7 +1287,7 @@
+             }
+         }
+         SaveLibraryLocked();
+-        return "Refreshed parsed metadata on " + std::to_string(updated) + " archived save(s).";
++        return "已刷新 " + std::to_string(updated) + " 个已归档存档的解析信息。";
+     }
+ 
+     // Trigger Silent Autosave immediately (never pauses game, never sends keys!)
+@@ -1309,12 +1309,12 @@
+                 pending_vise_watch_user_ = user_initiated;
+                 pending_vise_watch_deadline_ = now + std::chrono::seconds(manual_snapshot ? 7 : 10);
+                 ResetAutosaveDeadlineLocked();
+-                autosave_status_ = (manual_snapshot ? "Requesting fresh save (" : "Requesting silent autosave (") +
++                autosave_status_ = (manual_snapshot ? "正在请求新存档（" : "正在请求静默自动存档（") +
+                                    NowIsoUtc().substr(11) + ")...";
+                 if (manual_snapshot) {
+-                    QueueToastLocked("Requesting fresh save from GTA 6...", ToastLevel::Info);
++                    QueueToastLocked("正在向 GTA 6 请求新存档...", ToastLevel::Info);
+                 } else if (user_initiated) {
+-                    QueueToastLocked("Requesting silent autosave from GTA 6...", ToastLevel::Info);
++                    QueueToastLocked("正在向 GTA 6 请求静默自动存档...", ToastLevel::Info);
+                 }
+                 SaveLibraryLocked();
+             }
+@@ -1329,12 +1329,12 @@
+                                   manual_snapshot ? "Manual" : "Mod Autosave");
+             std::lock_guard<std::mutex> lk(mtx_);
+             ResetAutosaveDeadlineLocked();
+-            autosave_status_ = n > 0 ? ("Saved silently at " + NowIsoUtc().substr(11))
+-                                     : ("No new save data at " + NowIsoUtc().substr(11));
++            autosave_status_ = n > 0 ? ("已静默保存于 " + NowIsoUtc().substr(11))
++                                     : ("无新存档数据 " + NowIsoUtc().substr(11));
+             if (n > 0) {
+                 QueueToastLocked(manual_snapshot
+-                                     ? "Manual Snapshot archived & SHA-256 verified"
+-                                     : "Silent Background Autosave archived & SHA-256 verified",
++                                     ? "手动快照已归档并通过 SHA-256 校验"
++                                     : "静默后台自动存档已归档并通过 SHA-256 校验",
+                                  ToastLevel::Info);
+             }
+         }
+@@ -1369,11 +1369,11 @@
+                     if (added > 0) {
+                         std::lock_guard<std::mutex> lk(mtx_);
+                         if (last_archived_category_ == "Mod Autosave") {
+-                            QueueToastLocked("Mod Autosave saved & SHA-256 verified!", ToastLevel::Info);
++                            QueueToastLocked("模组自动存档已保存并通过 SHA-256 校验！", ToastLevel::Info);
+                         } else if (last_archived_category_ == "Manual") {
+-                            QueueToastLocked("Manual save archived & SHA-256 verified!", ToastLevel::Info);
++                            QueueToastLocked("手动存档已归档并通过 SHA-256 校验！", ToastLevel::Info);
+                         } else {
+-                            QueueToastLocked("Archived " + std::to_string(added) + " new GTA 6 save(s) [SHA-256 OK]",
++                            QueueToastLocked("已归档 " + std::to_string(added) + " 个新的 GTA 6 存档 [SHA-256 正常]",
+                                              ToastLevel::Info);
+                         }
+                     }
+@@ -1391,11 +1391,11 @@
+                             timed_out_manual = true;
+                         } else if (pending_vise_watch_user_) {
+                             timed_out_user_auto = true;
+-                            autosave_status_ = "GTA 6 skipped save (cooldown/paused) at " + NowIsoUtc().substr(11);
+-                            QueueToastLocked("GTA 6 skipped autosave (paused, mission, or ~2m cooldown)",
++                            autosave_status_ = "GTA 6 跳过了保存（冷却/暂停）于 " + NowIsoUtc().substr(11);
++                            QueueToastLocked("GTA 6 跳过了自动存档（暂停、任务中或约 2 分钟冷却）",
+                                              ToastLevel::Warning);
+                         } else {
+-                            autosave_status_ = "GTA 6 busy/cooldown (" + NowIsoUtc().substr(11) + ")";
++                            autosave_status_ = "GTA 6 忙碌/冷却（" + NowIsoUtc().substr(11) + "）";
+                         }
+                     }
+                 }
+@@ -1404,12 +1404,12 @@
+                     int snap = SyncLiveSaves(true, "Manual Snapshot (Live Save)", "Snapshot", "Manual");
+                     std::lock_guard<std::mutex> lk(mtx_);
+                     if (snap > 0) {
+-                        autosave_status_ = "Snapshot archived from live save (" + NowIsoUtc().substr(11) + ")";
+-                        QueueToastLocked("Snapshot archived from live save (GTA 6 busy/cooldown)",
++                        autosave_status_ = "已从实时存档归档快照（" + NowIsoUtc().substr(11) + "）";
++                        QueueToastLocked("已从实时存档归档快照（GTA 6 忙碌/冷却）",
+                                          ToastLevel::Warning);
+                     } else {
+-                        autosave_status_ = "No live save found (" + NowIsoUtc().substr(11) + ")";
+-                        QueueToastLocked("GTA 6 didn't write a new save & no live save found",
++                        autosave_status_ = "未找到实时存档（" + NowIsoUtc().substr(11) + "）";
++                        QueueToastLocked("GTA 6 未写入新存档，且未找到实时存档",
+                                          ToastLevel::Error);
+                     }
+                     Log("VISE Save Now timed out waiting for disk flush -> live snapshot fallback (archived=" +
+@@ -1468,7 +1468,7 @@
+     fs::path runner_dir_;
+     fs::path scripts_dir_;
+     std::string runner_name_ = "Auto";
+-    std::string save_root_source_ = "Not Found";
++    std::string save_root_source_ = "未找到";
+     bool vise_installed_ = false;
+     bool custom_runner_bypassed_ = false;
+     bool custom_save_bypassed_ = false;
+@@ -1583,7 +1583,7 @@
+         mod_autosave_is_manual_snap_ = false;
+         pending_vise_watch_active_ = false;
+         last_archived_category_ = category;
+-        autosave_status_ = "Saved & verified (" + NowIsoUtc().substr(11) + ") • " + slot_desc;
++        autosave_status_ = "已保存并校验（" + NowIsoUtc().substr(11) + "） • " + slot_desc;
+     }
+ 
+     static bool HasViseLuauInDir(const fs::path& dir) {
+@@ -1862,14 +1862,14 @@
+ 
+         // --- 2. Detect live save root ---
+         fs::path detected_saves;
+-        std::string source = "Not Found";
++        std::string source = "未找到";
+ 
+         // 2a. Explicit environment variables set by runners (LARP, Victory, VODKA)
+         const wchar_t* env_vars[] = {L"LARP_DATA_DIR", L"VICTORY_DATA_DIR", L"VODKA_DATA_DIR"};
+         for (const wchar_t* ev : env_vars) {
+             std::string val = GetEnvUtf8(ev);
+             if (!val.empty() && FindSavesUnderDataDir(fs::path(val), detected_saves)) {
+-                source = "Env: " + Utf8FromWide(ev);
++                source = "环境变量: " + Utf8FromWide(ev);
+                 break;
+             }
+         }
+@@ -1880,11 +1880,11 @@
+             for (const auto& base : base_dirs) {
+                 if (base.empty()) continue;
+                 if (FindSavesUnderDataDir(base / "data", detected_saves)) {
+-                    source = "Runner-Relative (" + InferRunnerName(base) + ")";
++                    source = "运行器相对路径（" + InferRunnerName(base) + "）";
+                     break;
+                 }
+                 if (FindSavesUnderDataDir(base.parent_path() / "data", detected_saves)) {
+-                    source = "Runner-Relative (" + InferRunnerName(base) + ")";
++                    source = "运行器相对路径（" + InferRunnerName(base) + "）";
+                     break;
+                 }
+             }
+@@ -1893,7 +1893,7 @@
+         // 2c. Standard VODKA v0.8.1+ AppData location
+         if (detected_saves.empty() && !roaming.empty()) {
+             if (FindSavesUnderDataDir(fs::path(roaming) / "app.skuza.vodka" / "data", detected_saves)) {
+-                source = "VODKA AppData";
++                source = "VODKA 应用数据";
+             }
+         }
+ 
+@@ -1901,7 +1901,7 @@
+         if (detected_saves.empty() && !local.empty()) {
+             if (FindSavesUnderDataDir(fs::path(local) / "larp-more-better" / "data", detected_saves) ||
+                 FindSavesUnderDataDir(fs::path(local) / "LarpMoreBetter" / "data", detected_saves)) {
+-                source = "LARP LocalAppData";
++                source = "LARP 本地应用数据";
+             }
+         }
+ 
+@@ -2098,7 +2098,7 @@
+         std::string verified_sha = asav::Sha256Path(dst);
+         if (verified_sha != ls.sha256) {
+             fs::remove_all(dst, ec);
+-            QueueToastLocked("Archive failed SHA-256 verification — live save untouched", ToastLevel::Error);
++            QueueToastLocked("归档 SHA-256 校验失败 —— 实时存档未被改动", ToastLevel::Error);
+             return false;
+         }
+ 
+diff --git a/native_asi/test_native.cpp b/native_asi/test_native.cpp
+--- a/native_asi/test_native.cpp
++++ b/native_asi/test_native.cpp
+@@ -108,9 +108,9 @@
+ 
+         // Verify All & Deduplicate
+         std::string vres = mgr.VerifyAllArchives();
+-        assert(vres.find("0 Mismatch") != std::string::npos);
++        assert(vres.find("0 不一致") != std::string::npos);
+         std::string dres = mgr.DeduplicateUnlocked();
+-        assert(dres.find("Moved") != std::string::npos);
++        assert(dres.find("已将") != std::string::npos);
+         std::printf("[PASS] Native SaveManager core: %s | %s\n", vres.c_str(), dres.c_str());
+     }
+ 

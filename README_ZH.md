@@ -10,10 +10,7 @@
 
 ## 下载与安装
 
-预编译文件在 [`release/`](release/)：
-
-- `release/GTA6SaveManager.asi`（1,240,576 字节，SHA-256 `226ACAD444E13A571194E391DF9C303CA96C206851F7CF76804196307077C242`）
-- `release/SHA256SUMS.txt`
+预编译文件见 GitHub **Releases** 附件 `GTA6SaveManager.asi`（1,240,576 字节，SHA-256 `226ACAD444E13A571194E391DF9C303CA96C206851F7CF76804196307077C242`），校验信息同时保存在 [`release/SHA256SUMS.txt`](release/SHA256SUMS.txt)。也可以按下方“构建”一节从源码自行编译。
 
 安装：把 `GTA6SaveManager.asi` 复制到运行器的 VISE 插件目录（例如 VODKA 的 `plugins\` 目录），覆盖原版同名文件即可，配置 `GTA6SaveManager.ini` 无需改动。
 
@@ -42,7 +39,7 @@
 | `native_asi/test_native.cpp` | 2 处输出断言随中文输出更新 |
 | `tools/patch_ui_zh.py`、`tools/patch_sm_zh.py` | 可复现的汉化补丁脚本（对原始 v4.3.0 源码运行） |
 | `localization.patch` | 相对上游 v4.3.0 的完整 unified diff |
-| `release/GTA6SaveManager.asi` | 汉化后编译产物 |
+| `release/` | 预编译产物校验值（`SHA256SUMS.txt`）；`GTA6SaveManager.asi` 二进制作为 Release 附件提供 |
 
 ## 构建
 
